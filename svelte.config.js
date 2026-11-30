@@ -14,6 +14,13 @@ const config = {
   ],
   kit: {
     adapter: adapter(),
+    prerender: {
+      // Marketing pages are built once at deploy (see their +page.ts). A broken
+      // link or a missing anchor on one of them is reported in the build log,
+      // but it must not stop a deploy: before prerendering they were not checked.
+      handleHttpError: "warn",
+      handleMissingId: "warn",
+    },
   },
   vite: {
     resolve: {
