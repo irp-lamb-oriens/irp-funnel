@@ -1,2 +1,38 @@
+# Search engines and AI search assistants are welcome on the public pages.
 User-agent: *
 Allow: /
+Disallow: /dashboard
+Disallow: /status
+Disallow: /partner/
+Disallow: /agent
+Disallow: /metrics
+Disallow: /quote-accept
+Disallow: /provider-rate
+Disallow: /answer
+Disallow: /voice-test
+Disallow: /evo-lab-preview
+
+# Crawlers that collect pages to train models. They bring no visitors.
+User-agent: GPTBot
+User-agent: CCBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: FacebookBot
+User-agent: Diffbot
+User-agent: Omgilibot
+User-agent: ImagesiftBot
+User-agent: cohere-ai
+Disallow: /
+
+# Commercial SEO scrapers. They do not affect search ranking.
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: DataForSeoBot
+User-agent: BLEXBot
+User-agent: PetalBot
+Disallow: /

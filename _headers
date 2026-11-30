@@ -1,0 +1,39 @@
+# Browser caching for files in static/. The SvelteKit Netlify adapter copies
+# this file into the publish folder and appends its own /_app/immutable rule.
+#
+# These files keep their names when their content changes, so nothing here is
+# marked immutable except fonts. When you replace an image or a recording,
+# give it a new file name if visitors must see it before the cache expires.
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/icons/*
+  Cache-Control: public, max-age=2592000
+
+/logo/*
+  Cache-Control: public, max-age=604800
+
+/countries/*
+  Cache-Control: public, max-age=2592000
+
+/landing/*
+  Cache-Control: public, max-age=86400
+
+/narration/*
+  Cache-Control: public, max-age=86400
+
+/lili.webp
+  Cache-Control: public, max-age=2592000
+
+/lili.png
+  Cache-Control: public, max-age=2592000
+
+/1.png
+  Cache-Control: public, max-age=2592000
+
+/team-professionals.jpg
+  Cache-Control: public, max-age=2592000
+
+/IRP-LOGO.jpg
+  Cache-Control: public, max-age=2592000
