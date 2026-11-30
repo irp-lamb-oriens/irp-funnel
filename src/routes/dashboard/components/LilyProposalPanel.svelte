@@ -197,7 +197,7 @@
           on:click={() => (collapsed = !collapsed)}
         >
           <span class="lily-panel__spark" aria-hidden="true">
-            <img src="/lili.png" alt="" class="lily-panel__avatar" />
+            <img src="/lili.webp" alt="" class="lily-panel__avatar" />
           </span>
           <span class="lily-panel__title">Lily proposes</span>
           <span class="lily-panel__count">{rows.length}</span>

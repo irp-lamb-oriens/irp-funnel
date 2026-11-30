@@ -31,7 +31,7 @@
         “Each and every international project should be efficient, secure, and memorable for you and your family. Your international consulting partner should be accountable for making your project easy and enjoyable.”
       </blockquote>
       <GroupImageMagnifier
-        src="/1.png"
+        src="/team-professionals.jpg"
         alt="The IRP team together"
         width="900"
         height="600"

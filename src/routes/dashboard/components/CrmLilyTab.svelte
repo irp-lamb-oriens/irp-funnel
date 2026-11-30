@@ -362,7 +362,7 @@
   <!-- ── Context banner ────────────────────────────────────────────────── -->
   <div class="crm-lily__intro">
     <div class="crm-lily__intro-avatar">
-      <img src="/lili.png" alt="Lily" class="crm-lily__intro-avatar-img" />
+      <img src="/lili.webp" alt="Lily" class="crm-lily__intro-avatar-img" />
       <span class="crm-lily__intro-dot"></span>
     </div>
     <div>
@@ -383,7 +383,7 @@
       {#if msg.role === 'assistant'}
         <div class="crm-lily__row crm-lily__row--lily">
           <span class="crm-lily__pip crm-lily__pip--lily">
-            <img src="/lili.png" alt="Lily" class="crm-lily__pip-img" />
+            <img src="/lili.webp" alt="Lily" class="crm-lily__pip-img" />
           </span>
           <div class="crm-lily__bubble crm-lily__bubble--lily">
             <p class="crm-lily__text crm-lily__text--html">{@html md(msg.content)}</p>
@@ -413,7 +413,7 @@
     {#if loading}
       <div class="crm-lily__row crm-lily__row--lily">
         <span class="crm-lily__pip crm-lily__pip--lily">
-          <img src="/lili.png" alt="Lily" class="crm-lily__pip-img" />
+          <img src="/lili.webp" alt="Lily" class="crm-lily__pip-img" />
         </span>
         <div class="crm-lily__bubble crm-lily__bubble--lily crm-lily__bubble--typing">
           <span class="crm-dot"></span><span class="crm-dot"></span><span class="crm-dot"></span>

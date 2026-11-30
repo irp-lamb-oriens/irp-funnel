@@ -2096,7 +2096,7 @@
         aria-expanded={lilyOpen}
       >
         <div class="lily-fab__avatar-wrap">
-          <img src="/lili.png" alt="Lily" class="lily-fab__avatar" />
+          <img src="/lili.webp" alt="Lily" class="lily-fab__avatar" />
           <span class="lily-fab__online-dot"></span>
         </div>
         <span class="lily-fab__label">Chat with Lily</span>

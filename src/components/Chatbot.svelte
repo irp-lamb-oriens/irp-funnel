@@ -226,7 +226,7 @@
     <div class="header-center">
       <div class="avatar-dropdown-wrapper">
         <button class="avatar-trigger" on:click={() => isDropdownOpen = !isDropdownOpen}>
-          <img src="/lili.png" alt="Relocation team" class="header-avatar" />
+          <img src="/lili.webp" alt="Relocation team" class="header-avatar" />
           <span class="dropdown-chevron">▾</span>
         </button>
 

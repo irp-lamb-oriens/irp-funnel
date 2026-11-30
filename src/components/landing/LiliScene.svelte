@@ -48,7 +48,7 @@
       <div class="device" aria-label="Example conversation with Lily" role="img">
         <div class="chat">
           <div class="chat-bar">
-            <img class="chat-avatar" src="/lili.png" alt="" width="40" height="40" />
+            <img class="chat-avatar" src="/lili.webp" alt="" width="40" height="40" loading="lazy" decoding="async" />
             <div><p class="chat-name">Lily</p><p class="chat-status"><span class="chat-live"></span>{typing >= 0 ? 'typing…' : 'Online'}</p></div>
             <span class="chat-example">Example</span>
           </div>

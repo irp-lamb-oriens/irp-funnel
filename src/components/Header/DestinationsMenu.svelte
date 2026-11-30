@@ -22,7 +22,7 @@
           role="menuitem"
           tabindex="0"
         >
-          <img class="country-image" src={dest.icon} alt={dest.label} />
+          <img class="country-image" src={dest.icon} alt={dest.label} loading="lazy" decoding="async" />
           <span class="country-label">{dest.label}</span>
         </a>
       </li>

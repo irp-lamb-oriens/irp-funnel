@@ -131,7 +131,7 @@
   <!-- ── Header ─────────────────────────────────────────────────────── -->
   <div class="lily-chat__header">
     <div class="lily-chat__header-avatar-wrap">
-      <img src="/lili.png" alt="Lily" class="lily-chat__header-avatar" />
+      <img src="/lili.webp" alt="Lily" class="lily-chat__header-avatar" />
       <span class="lily-chat__header-dot"></span>
     </div>
     <div class="lily-chat__header-info">
@@ -174,7 +174,7 @@
       <div class="lily-chat__row lily-chat__row--{kind}" class:lily-chat__row--right={isMe}>
         {#if !isMe}
           <span class="lily-chat__pip lily-chat__pip--{kind}">
-            {#if kind === 'lily'}<img src="/lili.png" alt="Lily" class="lily-chat__pip-img" />{:else}👤{/if}
+            {#if kind === 'lily'}<img src="/lili.webp" alt="Lily" class="lily-chat__pip-img" />{:else}👤{/if}
           </span>
         {/if}
         <div class="lily-chat__bubble-wrap">
@@ -197,7 +197,7 @@
     {#if $lilyLoading}
       <div class="lily-chat__row lily-chat__row--lily">
         <span class="lily-chat__pip lily-chat__pip--lily">
-          <img src="/lili.png" alt="Lily" class="lily-chat__pip-img" />
+          <img src="/lili.webp" alt="Lily" class="lily-chat__pip-img" />
         </span>
         <div class="lily-chat__bubble-wrap">
           <div class="lily-chat__bubble lily-chat__bubble--lily lily-chat__bubble--typing">

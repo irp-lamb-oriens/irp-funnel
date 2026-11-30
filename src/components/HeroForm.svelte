@@ -635,7 +635,7 @@
               <div class="choice-buttons">
                 <button class="choice-btn choice-btn--primary" on:click={openChatbot}>
                   <span class="choice-btn__icon choice-btn__icon--avatar">
-                    <img src="/lili.png" alt="Relocation team" class="lili-avatar" />
+                    <img src="/lili.webp" alt="Relocation team" class="lili-avatar" />
                     <span class="online-pulse"></span>
                   </span>
                   <div class="choice-btn__content">

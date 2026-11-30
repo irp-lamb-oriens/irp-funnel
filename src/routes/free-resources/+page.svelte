@@ -69,7 +69,7 @@
   <section class="free-resources-advice free-resource-card">
     <div class="row free-resource-card__row">
       <div class="col col-image free-resource-card__image">
-        <img class="free-resource-card__img" src="/Pablo-smiling.png" alt="Pablo smiling" width="480" />
+        <img class="free-resource-card__img" src="/Pablo-smiling.webp" alt="Pablo smiling" width="480" />
       </div>
       <div class="col col-content free-resource-card__content">
         <h2 class="free-resource-card__title">Want Relocation Advice Personalized to YOUR Situation?</h2>

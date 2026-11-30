@@ -414,7 +414,7 @@ export const BLOCK_PRESETS: BlockPreset[] = [
       htmlBlock(
         root(
           h2('A Team of Professionals') +
-            `<p style="margin:0 0 16px;"><img src="https://internationalrelocationpartner.com/1.png" alt="The International Relocation Partner team" style="width:100%;height:auto;border-radius:12px;display:block;" /></p>` +
+            `<p style="margin:0 0 16px;"><img src="https://internationalrelocationpartner.com/team-professionals.jpg" alt="The International Relocation Partner team" style="width:100%;height:auto;border-radius:12px;display:block;" /></p>` +
             p('Go with a moving company that has a well-established reputation for reliability and quality service.'),
         ),
       ),

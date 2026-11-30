@@ -205,7 +205,7 @@
           {#if card.lilyTopic && onOpenLily}
             <button class="rl__link rl__link--lily" on:click={() => askLily(card)}>
               Ask Lily
-              <img src="/lili.png" alt="" class="rl__lily-avatar" />
+              <img src="/lili.webp" alt="" class="rl__lily-avatar" />
             </button>
           {/if}
         </div>

@@ -14,7 +14,7 @@
       <div class="video-wrapper" on:mouseenter={hideCover} on:click={hideCover} on:touchstart={hideCover}>
         <div class="cover" class:hidden={$coverHidden}>
           <div class="play-button"></div>
-          <img src="/cover-riviera-maya-scout-trip.png" alt="Riviera Maya Scout Trip" />
+          <img src="/cover-riviera-maya-scout-trip.webp" alt="Riviera Maya Scout Trip" />
         </div>
         <iframe class="youtube-video" width="560" height="315" src="https://www.youtube.com/embed/D7s95eodVH8?si=p7TUsZPXIudls_T_" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
       </div>
