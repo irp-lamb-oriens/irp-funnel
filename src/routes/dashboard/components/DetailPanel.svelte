@@ -257,6 +257,7 @@
     { id: 'scheduling', label: 'Scheduled Call', section: 'logistics', valueType: 'datetime-list', scope: 'root', required: false, showWhenEmpty: true, order: 10, active: true },
 
     { id: 'callOutcome', label: 'Call Outcome', section: 'logistics', valueType: 'text', scope: 'root', required: false, showWhenEmpty: false, placeholder: '—', order: 11, active: true },
+    { id: 'preferredLanguage', label: 'Client language', section: 'identity', valueType: 'enum', scope: 'root', required: false, showWhenEmpty: true, placeholder: 'English', options: ['English', 'Spanish'], order: 47, active: true },
     { id: 'dripEnabled', label: 'Drip Active', section: 'logistics', valueType: 'boolean', scope: 'root', required: false, showWhenEmpty: true, order: 12, active: true },
     { id: 'consultationCount', label: 'Consultations', section: 'meta', valueType: 'number', scope: 'root', required: false, showWhenEmpty: false, readOnly: true, order: 13, active: true },
     { id: 'createdAt', label: 'Created', section: 'meta', valueType: 'date', scope: 'root', required: false, showWhenEmpty: false, readOnly: true, order: 14, active: true },

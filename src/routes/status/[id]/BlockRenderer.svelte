@@ -28,6 +28,7 @@
   import { aggregateByCurrency, formatMoney } from '$lib/money.ts';
   import { buildMergeContext, renderMergeFields } from '$lib/mergeFields.ts';
   import QuoteOptionsPicker from './QuoteOptionsPicker.svelte';
+  import { proposalStrings } from './portalLanguage.ts';
 
   export let blocks: QuoteBlock[];
   export let quote: Quote;
@@ -193,7 +194,7 @@
         />
         {#if (quote as any).clientDescription}
           <div class="br-notes-card br-client-description">
-            <p class="br-notes-label">About this service</p>
+            <p class="br-notes-label">{$proposalStrings.aboutService}</p>
             <div class="br-notes-text md-prose">{@html renderMarkdown((quote as any).clientDescription)}</div>
           </div>
         {/if}
@@ -208,7 +209,7 @@
         <div class="br-block br-quote-table">
           {#if hasOptionalItems}
             <p class="br-optional-hint">
-              ☑ Check the services you'd like to include. <strong>Required</strong> services are always included.
+              {$proposalStrings.optionalHint.before}<strong>{$proposalStrings.optionalHint.highlight}</strong>{$proposalStrings.optionalHint.after}
             </p>
           {/if}
 
@@ -216,8 +217,8 @@
             <thead>
               <tr>
                 {#if hasOptionalItems}<th class="br-sel-col"></th>{/if}
-                <th>Service</th>
-                <th class="br-amt">Amount</th>
+                <th>{$proposalStrings.service}</th>
+                <th class="br-amt">{$proposalStrings.amount}</th>
               </tr>
             </thead>
             <tbody>
@@ -236,20 +237,20 @@
                           class="br-checkbox"
                           class:br-checkbox--checked={isSelected}
                           on:click|stopPropagation={() => toggleItem(item.lineId, true)}
-                          aria-label="{isSelected ? 'Remove' : 'Add'} {item.label}"
-                          title="{item.isOptional ? 'Optional service — click to ' + (isSelected ? 'remove' : 'add') : 'Required service'}"
+                          aria-label={$proposalStrings.toggleService(isSelected, item.label)}
+                          title={$proposalStrings.optionalToggle(isSelected)}
                         >
                           {#if isSelected}✓{:else}&thinsp;{/if}
                         </button>
                       {:else}
-                        <span class="br-required-lock" title="Required service — always included">🔒</span>
+                        <span class="br-required-lock" title={$proposalStrings.requiredService}>🔒</span>
                       {/if}
                     </td>
                   {/if}
                   <td>
                     <span class="br-item-label" class:br-item-label--dim={!!item.isOptional && !isSelected}>
                       {item.label}
-                      {#if item.isOptional && !isSelected}<span class="br-optional-tag">Optional</span>{/if}
+                      {#if item.isOptional && !isSelected}<span class="br-optional-tag">{$proposalStrings.optional}</span>{/if}
                     </span>
                     {#if item.notes}
                       <div class="br-item-notes md-prose">{@html renderMarkdown(item.notes)}</div>
@@ -266,7 +267,7 @@
                 <tr class="br-total-row" class:br-total-row--first={i === 0}>
                   {#if hasOptionalItems}<td></td>{/if}
                   <td>
-                    <strong>{i === 0 ? 'Selected total' : '\u00a0'}</strong>
+                    <strong>{i === 0 ? $proposalStrings.selectedTotal : '\u00a0'}</strong>
                     {#if currencyBuckets.length > 1}
                       <span class="br-currency-badge">{bucket.currency}</span>
                     {/if}
@@ -277,7 +278,7 @@
               {#if currencyBuckets.length === 0}
                 <tr class="br-total-row">
                   {#if hasOptionalItems}<td></td>{/if}
-                  <td><strong>Selected total</strong></td>
+                  <td><strong>{$proposalStrings.selectedTotal}</strong></td>
                   <td class="br-amt"><strong>$0.00</strong></td>
                 </tr>
               {/if}
@@ -286,7 +287,7 @@
 
           {#if (quote as any).clientDescription}
             <div class="br-notes-card br-client-description">
-              <p class="br-notes-label">About this service</p>
+              <p class="br-notes-label">{$proposalStrings.aboutService}</p>
               <div class="br-notes-text md-prose">{@html renderMarkdown((quote as any).clientDescription)}</div>
             </div>
           {/if}
@@ -294,7 +295,7 @@
       {:else}
         <!-- quoteTable block but quote has no line items — show placeholder in portal  -->
         <div class="br-block br-quote-table-placeholder">
-          <p>💰 Pricing will appear here once your quote is prepared.</p>
+          <p>{$proposalStrings.pricingPlaceholder}</p>
         </div>
       {/if}
 
@@ -309,21 +310,18 @@
             </div>
           {:else}
             <p class="br-accept-intro">
-              To accept, type your <strong>full legal name</strong> and tick the box below. Accepting is a
-              <a href={legalUrl} target="_blank" rel="noopener noreferrer" class="br-legal-link">legally binding agreement</a>.
+              {$proposalStrings.acceptIntroStart.before}<strong>{$proposalStrings.acceptIntroStart.highlight}</strong>{$proposalStrings.acceptIntroStart.after}<a href={legalUrl} target="_blank" rel="noopener noreferrer" class="br-legal-link">{$proposalStrings.acceptIntroEnd.highlight}</a>{$proposalStrings.acceptIntroEnd.after}
             </p>
             <input
               class="br-name-input"
               type="text"
               bind:value={acceptedByInput}
-              placeholder="Write Your Full Legal Name Here"
+              placeholder={$proposalStrings.namePlaceholder}
               autocomplete="name"
             />
             <label class="br-consent" class:br-consent--checked={consentChecked}>
               <input type="checkbox" class="br-consent__check" bind:checked={consentChecked} />
-              <span class="br-consent__text">I confirm I am the named client and I have read and agree to the
-                <a href={legalUrl} target="_blank" rel="noopener noreferrer" class="br-legal-link">binding Quote Acceptance Terms</a>.
-                Typing my name and ticking this box is my electronic signature.</span>
+              <span class="br-consent__text">{$proposalStrings.consent.before}<a href={legalUrl} target="_blank" rel="noopener noreferrer" class="br-legal-link">{$proposalStrings.consent.highlight}</a>{$proposalStrings.consent.after}</span>
             </label>
             {#if acceptError}
               <p class="br-error-msg">{acceptError}</p>
@@ -333,16 +331,16 @@
               on:click={handleAcceptClick}
               disabled={accepting || !acceptedByInput.trim() || !consentChecked}
             >
-              {accepting ? 'Processing...' : '✅ Accept quote'}
+              {accepting ? $proposalStrings.processing : $proposalStrings.acceptButton}
             </button>
           {/if}
         {:else}
 
 
           <div class="br-accepted">
-            <p>🎉 <strong>Quote accepted!</strong></p>
+            <p>🎉 <strong>{$proposalStrings.acceptedTitle}</strong></p>
             <p class="br-accepted-sub">
-              Your agreement is signed. One step left — <a href="#payment">reserve your move below</a>.
+              {$proposalStrings.acceptedNext.before}<a href="#payment">{$proposalStrings.acceptedNext.highlight}</a>{$proposalStrings.acceptedNext.after}
             </p>
           </div>
         {/if}

@@ -9,6 +9,8 @@
   import PaymentStep from './PaymentStep.svelte';
   import { renderMarkdown } from './renderMarkdown.ts';
   import { project } from './store.ts';
+  import { localizeQuote } from '../../../lib/proposalTranslation.ts';
+  import { portalLanguage, proposalStrings, reportQuoteSpanish } from './portalLanguage.ts';
   import { irpStaffIsAuthenticated } from '../../../lib/auth/irpStaff.ts';
 
   export let consultationId: string;
@@ -16,6 +18,10 @@
   const LEGAL_URL = '/legal/quote-acceptance';
 
   let quote: Quote | null = null;
+  // What the client reads: the quote with its texts in the chosen language.
+  // Ids, prices and status are the same as in `quote`.
+  $: shownQuote = quote ? localizeQuote(quote, $portalLanguage) : null;
+  $: reportQuoteSpanish(Object.keys(quote?.translations?.es?.entries ?? {}).length > 0);
   let loading = true;
   let loadError = '';
   let accepting = false;
@@ -41,6 +47,7 @@
   // while it is lazily generated on first view.
   let clientDesc = '';
   let descLoading = false;
+  $: shownDescription = quote?.clientDescription ? (shownQuote?.clientDescription ?? '') : clientDesc;
 
   // ── Phase 5 — line-item group selection (status-page packages + add-ons) ──
   //   required groups → ONE is chosen via radio (most expensive auto-selected)
@@ -50,7 +57,7 @@
   let selectedOptionalGroupIds: Set<string> = new Set();
   let groupSelectionInit = false;
 
-  $: groups = (Array.isArray((quote as any)?.lineGroups) ? (quote as any).lineGroups : []) as any[];
+  $: groups = (Array.isArray((shownQuote as any)?.lineGroups) ? (shownQuote as any).lineGroups : []) as any[];
   $: hasGroups = groups.length > 0;
   // A 'fixed' group is always billed and NEVER shown as a choice — it renders
   // as a plain "included in every quote" line. Required groups are the radio
@@ -135,7 +142,7 @@
         await new Promise((r) => setTimeout(r, 300 * 2 ** (attempt - 1)));
       }
     }
-    loadError = 'We couldn’t load your quote just now. Please try again.';
+    loadError = $proposalStrings.loadFailed;
     loading = false;
   }
 
@@ -184,15 +191,15 @@
       return;
     }
     if (!acceptedBy.trim()) {
-      acceptError = 'Please type your full legal name to accept.';
+      acceptError = $proposalStrings.nameRequired;
       return;
     }
     if (!consent) {
-      acceptError = 'Please tick the box to confirm you agree to the binding Quote Acceptance Terms.';
+      acceptError = $proposalStrings.consentRequired;
       return;
     }
     if (hasGroups && !requiredSelectionOk) {
-      acceptError = 'Please choose a package to continue.';
+      acceptError = $proposalStrings.packageRequired;
       return;
     }
     accepting = true;
@@ -215,7 +222,7 @@
       accepted = true;
       if (quote) quote = { ...quote, status: 'client_accepted' };
     } catch (e: any) {
-      acceptError = e.message ?? 'Error accepting quote.';
+      acceptError = e.message ?? $proposalStrings.acceptFailed;
     } finally {
       accepting = false;
     }
@@ -235,15 +242,15 @@
 {#if !token}
   <!-- No quoteToken in URL — don't render anything -->
 {:else if loading}
-  <div class="qv-loading">Loading quote...</div>
+  <div class="qv-loading">{$proposalStrings.loadingQuote}</div>
 {:else if loadError}
   <div class="qv-error">
     <p class="qv-error__msg">{loadError}</p>
-    <button class="qv-error__retry" type="button" on:click={loadQuote}>Try again</button>
+    <button class="qv-error__retry" type="button" on:click={loadQuote}>{$proposalStrings.tryAgain}</button>
   </div>
-{:else if quote}
+{:else if quote && shownQuote}
 
-  {#if Array.isArray(quote.blocks) && quote.blocks.length > 0}
+  {#if Array.isArray(shownQuote.blocks) && shownQuote.blocks.length > 0}
     <!-- ── Block-based Qwilr-style document renderer (Phase 1) ──────────
          BlockRenderer owns the accept block state and dispatches the
          `accept` event back up so we can orchestrate via acceptQuoteAsClient.
@@ -259,11 +266,11 @@
       </div>
     {/if}
     <BlockRenderer
-      blocks={quote.blocks}
+      blocks={shownQuote.blocks}
       bind:selectedRequiredGroupId
       bind:selectedOptionalGroupIds
 
-      {quote}
+      quote={shownQuote}
       {accepted}
       {accepting}
       {acceptError}
@@ -283,9 +290,9 @@
     <!-- ── Legacy line-items render — backward compatible ──────────────── -->
     <div class="qv-container">
       <div class="qv-header">
-        <h2 class="qv-title">{quote.title || 'Quote'}</h2>
+        <h2 class="qv-title">{shownQuote.title || $proposalStrings.untitledQuote}</h2>
       {#if quote.status === 'client_accepted'}
-        <span class="qv-badge qv-badge-accepted">✓ Accepted</span>
+        <span class="qv-badge qv-badge-accepted">{$proposalStrings.acceptedBadge}</span>
       {:else if isStaff}
         <!-- Staff-only: real status (Draft / Ready to send / Sent to client / …) -->
         <span
@@ -293,7 +300,7 @@
           style="background: {statusMeta.color}18; color: {statusMeta.color}; border-color: {statusMeta.color}44;"
         >{statusMeta.label}</span>
       {:else}
-        <span class="qv-badge qv-badge-pending">Pending acceptance</span>
+        <span class="qv-badge qv-badge-pending">{$proposalStrings.pendingBadge}</span>
       {/if}
 
     </div>
@@ -312,8 +319,8 @@
       <table class="qv-table">
         <thead>
           <tr>
-            <th>Service</th>
-            <th class="qv-amount">Amount</th>
+            <th>{$proposalStrings.service}</th>
+            <th class="qv-amount">{$proposalStrings.amount}</th>
           </tr>
         </thead>
         <tbody>
@@ -331,7 +338,7 @@
         </tbody>
         <tfoot>
           <tr class="qv-total-row">
-            <td><strong>Total</strong></td>
+            <td><strong>{$proposalStrings.total}</strong></td>
             <td class="qv-amount"><strong>{formatCurrency(quote.total, quote.currency)}</strong></td>
           </tr>
         </tfoot>
@@ -340,20 +347,20 @@
 
     <!-- Providers intentionally hidden — clients never see provider names or cost detail -->
 
-    {#if clientDesc}
+    {#if shownDescription}
       <div class="qv-notes">
-        <p class="qv-notes-label">About this service</p>
-        <div class="qv-notes-text md-prose">{@html renderMarkdown(clientDesc)}</div>
+        <p class="qv-notes-label">{$proposalStrings.aboutService}</p>
+        <div class="qv-notes-text md-prose">{@html renderMarkdown(shownDescription)}</div>
       </div>
     {:else if descLoading}
       <div class="qv-notes qv-notes--loading" aria-live="polite">
-        <p class="qv-notes-label">About this service</p>
+        <p class="qv-notes-label">{$proposalStrings.aboutService}</p>
         <div class="qv-desc-skeleton" aria-hidden="true">
           <span class="qv-skel-line"></span>
           <span class="qv-skel-line"></span>
           <span class="qv-skel-line qv-skel-line--short"></span>
         </div>
-        <p class="qv-desc-loading-hint">✨ Preparing your personalized summary…</p>
+        <p class="qv-desc-loading-hint">{$proposalStrings.preparingSummary}</p>
       </div>
     {/if}
 
@@ -366,27 +373,24 @@
           </div>
         {:else}
           <p class="qv-accept-intro">
-            To accept, type your <strong>full legal name</strong> and tick the box below. Accepting is a
-            <a href={LEGAL_URL} target="_blank" rel="noopener noreferrer" class="qv-legal-link">legally binding agreement</a>.
+            {$proposalStrings.acceptIntroStart.before}<strong>{$proposalStrings.acceptIntroStart.highlight}</strong>{$proposalStrings.acceptIntroStart.after}<a href={LEGAL_URL} target="_blank" rel="noopener noreferrer" class="qv-legal-link">{$proposalStrings.acceptIntroEnd.highlight}</a>{$proposalStrings.acceptIntroEnd.after}
           </p>
           <input
             class="qv-name-input"
             type="text"
             bind:value={acceptedBy}
-            placeholder="Write Your Full Legal Name Here"
+            placeholder={$proposalStrings.namePlaceholder}
             autocomplete="name"
           />
           <label class="qv-consent" class:qv-consent--checked={consent}>
             <input type="checkbox" class="qv-consent__check" bind:checked={consent} />
-            <span class="qv-consent__text">I confirm I am the named client and I have read and agree to the
-              <a href={LEGAL_URL} target="_blank" rel="noopener noreferrer" class="qv-legal-link">binding Quote Acceptance Terms</a>.
-              Typing my name and ticking this box is my electronic signature.</span>
+            <span class="qv-consent__text">{$proposalStrings.consent.before}<a href={LEGAL_URL} target="_blank" rel="noopener noreferrer" class="qv-legal-link">{$proposalStrings.consent.highlight}</a>{$proposalStrings.consent.after}</span>
           </label>
           {#if acceptError}
             <p class="qv-error-msg">{acceptError}</p>
           {/if}
           <button class="qv-accept-btn" on:click={handleAccept} disabled={accepting || !acceptedBy.trim() || !consent || (hasGroups && !requiredSelectionOk)}>
-            {accepting ? 'Processing...' : '✅ Accept quote'}
+            {accepting ? $proposalStrings.processing : $proposalStrings.acceptButton}
           </button>
         {/if}
 
@@ -394,8 +398,8 @@
     {:else}
 
       <div class="qv-accepted">
-        <p>🎉 <strong>Quote accepted!</strong></p>
-        <p class="qv-accepted-sub">Your agreement is signed. One step left — <a href="#payment" class="qv-legal-link">reserve your move below</a>.</p>
+        <p>🎉 <strong>{$proposalStrings.acceptedTitle}</strong></p>
+        <p class="qv-accepted-sub">{$proposalStrings.acceptedNext.before}<a href="#payment" class="qv-legal-link">{$proposalStrings.acceptedNext.highlight}</a>{$proposalStrings.acceptedNext.after}</p>
       </div>
     {/if}
   </div>

@@ -13,6 +13,7 @@
    */
   import { renderMarkdown } from './renderMarkdown.ts';
   import { recordPortalStep } from './store.ts';
+  import { proposalStrings } from './portalLanguage.ts';
 
   export let groups: any[] = [];
   export let currency = 'USD';
@@ -58,7 +59,7 @@
   {#if fixedGroups.length > 0}
     <!-- Fixed groups: always billed, never a choice. Plain, non-interactive
          "included in every quote" rows. -->
-    <p class="qv-groups-heading">Included in every quote</p>
+    <p class="qv-groups-heading">{$proposalStrings.includedAlways}</p>
     <div class="qv-groups-list">
       {#each fixedGroups as g (g.groupId)}
         <div class="qv-group qv-group--fixed">
@@ -81,9 +82,9 @@
   {#if requiredGroups.length > 0}
 
     <p class="qv-groups-heading">
-      {requiredGroups.length > 1 ? 'Choose your package' : 'Your package'}
+      {requiredGroups.length > 1 ? $proposalStrings.choosePackage : $proposalStrings.yourPackage}
     </p>
-    <div class="qv-groups-list" role="radiogroup" aria-label="Choose your package">
+    <div class="qv-groups-list" role="radiogroup" aria-label={$proposalStrings.choosePackage}>
       {#each requiredGroups as g (g.groupId)}
         <label class="qv-group" class:qv-group--active={selectedRequiredGroupId === g.groupId}>
           <input
@@ -111,7 +112,7 @@
   {/if}
 
   {#if optionalGroups.length > 0}
-    <p class="qv-groups-heading qv-groups-heading--addons">Optional add-ons</p>
+    <p class="qv-groups-heading qv-groups-heading--addons">{$proposalStrings.addOns}</p>
     <div class="qv-groups-list">
       {#each optionalGroups as g (g.groupId)}
         <label class="qv-group" class:qv-group--active={selectedOptionalGroupIds.has(g.groupId)}>
@@ -138,7 +139,7 @@
   {/if}
 
   <div class="qv-live-total">
-    <span class="qv-live-total__label">Selected total</span>
+    <span class="qv-live-total__label">{$proposalStrings.selectedTotal}</span>
     <span class="qv-live-total__value">{formatCurrency(liveTotal, currency)}</span>
   </div>
 </div>

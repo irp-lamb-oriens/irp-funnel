@@ -37,7 +37,9 @@
     hasProposalOverride,
     proposalOverrides,
     saveProposalOverride,
+    saveProposalOverrideTranslation,
     resetProposalOverride,
+    templateTranslation,
     // ── Quotes (loaded early so hasQuotes drives tab/section visibility) ──
     quotes,
 
@@ -60,6 +62,10 @@
   import QuoteAcceptance from "./QuoteAcceptance.svelte";
   import QuoteView from "./QuoteView.svelte";
   import BlockRenderer from "./BlockRenderer.svelte";
+  import LanguageToggle from "./LanguageToggle.svelte";
+  import TranslationPanel from "../../dashboard/components/TranslationPanel.svelte";
+  import { blockTexts, type StoredTranslation } from "../../../lib/proposalTranslation.ts";
+  import { localizedTemplateBlocks, proposalStrings, sectionLabelOf } from "./portalLanguage.ts";
   import WysiwygEditor from "../../../lib/WysiwygEditor.svelte";
   import type { QuoteBlock } from "../../dashboard/store.ts";
   import EmailPreviewDrawer from "../../dashboard/components/EmailPreviewDrawer.svelte";
@@ -726,10 +732,10 @@
           ...(hasQuotes
             ? ($templateSections as string[]).map((s: string) => ({
                 id: s,
-                label: s,
+                label: $sectionLabelOf(s),
               }))
             : []),
-          { id: "__quotes", label: "Quote" },
+          { id: "__quotes", label: $proposalStrings.quoteTab },
           // Accept tab — only the subcollection acceptance flow (showAcceptSection).
           // The token flow (?quoteToken) renders QuoteView with its own inline
           // accept form under the Quote tab, so a separate Accept tab there would
@@ -850,6 +856,15 @@
     } finally {
       proposalSaving = false;
     }
+  }
+
+  // The Spanish of a proposal customized for this client. The shared
+  // template's Spanish fills in for the blocks that were not changed.
+  $: customizedProposal = $selectedTemplateId ? $proposalOverrides[$selectedTemplateId] : undefined;
+
+  async function saveCustomizedSpanish(translation: StoredTranslation) {
+    if (!$selectedTemplateId || !projectId) return;
+    await saveProposalOverrideTranslation(projectId, $selectedTemplateId, translation);
   }
 
   async function handleResetProposal() {
@@ -1753,34 +1768,23 @@
            proposal document so the client sees a personalized greeting and the
            "action required" note ahead of the investment breakdown. -->
       {#if hasQuotes || hasAssignedProposal}
+        <LanguageToggle {projectId} />
         <div class="cp-dashboard__full-width-section cp-cover-letter">
           <div class="cp-cover-letter__inner">
-            <p class="cp-cover-letter__greeting">Dear {$project.name},</p>
-            <p class="cp-cover-letter__body">
-              Thank you for considering our service proposal!
-            </p>
-            <p class="cp-cover-letter__body">
-              This document describes the overall investment and other important
-              considerations for your International Move Project based on the
-              information you provided during the consultation call.
-            </p>
+            <p class="cp-cover-letter__greeting">{$proposalStrings.letterGreeting($project.name)}</p>
+            <p class="cp-cover-letter__body">{$proposalStrings.letterThanks}</p>
+            <p class="cp-cover-letter__body">{$proposalStrings.letterAbout}</p>
 
             <div class="cp-cover-letter__callout">
               <p class="cp-cover-letter__callout-text">
-                <strong>Action Required:</strong> The final quote will include
-                only the services marked on this document; please scroll down to
-                the <strong>PROJECT INVESTMENT</strong> section and mark/unmark
-                accordingly; after this, proceed to book the service.
+                <strong>{$proposalStrings.letterActionLabel}</strong>{$proposalStrings.letterAction.before}<strong>{$proposalStrings.letterAction.highlight}</strong>{$proposalStrings.letterAction.after}
               </p>
             </div>
 
-            <p class="cp-cover-letter__body">
-              Please let us know if you have any questions about the project
-              investment, customs process, or logistics.
-            </p>
+            <p class="cp-cover-letter__body">{$proposalStrings.letterQuestions}</p>
 
             <p class="cp-cover-letter__signoff">
-              Sincerely,<br />
+              {$proposalStrings.letterSignoff}<br />
               <span class="cp-cover-letter__signoff-brand"
                 >International Relocation Partner.</span
               >
@@ -1867,6 +1871,18 @@
                   </div>
                   {#if proposalSaveMsg}<div class="cp-proposal-editbar__msg cp-proposal-editbar__msg--ok">{proposalSaveMsg}</div>{/if}
                   {#if proposalSaveError}<div class="cp-proposal-editbar__msg cp-proposal-editbar__msg--err">{proposalSaveError}</div>{/if}
+                  {#if customizedProposal && !editingProposal}
+                    <TranslationPanel
+                      texts={blockTexts(customizedProposal.blocks)}
+                      saved={customizedProposal.translations?.es ?? null}
+                      inherited={$templateTranslation}
+                      save={saveCustomizedSpanish}
+                    />
+                  {:else if !editingProposal}
+                    <p class="cp-template-selector__hint">
+                      The Spanish version of the shared template is managed in Dashboard → Templates.
+                    </p>
+                  {/if}
                 </div>
               </div>
             </div>
@@ -1880,7 +1896,7 @@
           {:else if $effectiveTemplateBlocks.length > 0}
             <div class="cp-dashboard__full-width-section cp-proposal-section">
               <BlockRenderer
-                blocks={$effectiveTemplateBlocks}
+                blocks={$localizedTemplateBlocks}
                 quote={templateStubQuote}
                 accepted={false}
                 accepting={false}
@@ -2046,6 +2062,9 @@
               class="cp-dashboard__full-width-section"
               style={hasQuotes ? "margin-top: 1.5rem;" : ""}
             >
+              {#if !(hasQuotes || hasAssignedProposal)}
+                <LanguageToggle {projectId} />
+              {/if}
               <QuoteView consultationId={projectId} />
             </div>
           {/if}

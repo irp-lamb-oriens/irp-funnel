@@ -689,9 +689,12 @@ export async function acceptQuote(
 
 import { derived } from 'svelte/store';
 import type { QuoteBlock } from '../../dashboard/store.ts';
+import type { StoredTranslation, Translations } from '../../../lib/proposalTranslation.ts';
 
 export const selectedTemplateId  = writable<string | null>(null);
 export const templateBlocks      = writable<QuoteBlock[]>([]);
+/** The shared template's Spanish version, when it has one. */
+export const templateTranslation = writable<StoredTranslation | null>(null);
 export const activeSection       = writable<string | null>(null);
 export const templateInferred    = writable<boolean>(false);
 export const allTemplatesLoading = writable<boolean>(false);
@@ -718,7 +721,7 @@ export const allTemplates = writable<TemplateSummary[]>([]);
 //
 // Shape: { [templateId]: { blocks: QuoteBlock[], updatedAt?, updatedBy? } }
 export const proposalOverrides = writable<
-  Record<string, { blocks: QuoteBlock[]; updatedAt?: string; updatedBy?: string }>
+  Record<string, { blocks: QuoteBlock[]; updatedAt?: string; updatedBy?: string; translations?: Translations | null }>
 >({});
 
 /** Unique ordered section labels extracted from the current template blocks. */
@@ -824,6 +827,22 @@ export async function resetProposalOverride(
 
 
 /**
+ * Staff-only: save the reviewed Spanish version of this client's customized
+ * proposal. The blocks themselves are not touched.
+ */
+export async function saveProposalOverrideTranslation(
+  projectId: string,
+  templateId: string,
+  translation: StoredTranslation,
+): Promise<void> {
+  const data = await apiFetch(
+    `/api/dashboard/clients/${projectId}/proposal-blocks-override`,
+    { method: 'PATCH', body: JSON.stringify({ templateId, translations: { es: translation } }) },
+  );
+  proposalOverrides.set(data.proposalOverrides);
+}
+
+/**
  * Fetch a template's blocks via the PUBLIC endpoint (no auth required).
  * Falls back to the default template on 404.
  */
@@ -835,6 +854,7 @@ export async function loadTemplate(templateId: string): Promise<void> {
   try {
     const data = await apiFetch(`/api/template/${templateId}`);
     templateBlocks.set(data.blocks ?? []);
+    templateTranslation.set(data.translations?.es ?? null);
     // Auto-select first section tab
     const sections = (data.blocks ?? [])
       .map((b: any) => b.section)
@@ -843,6 +863,7 @@ export async function loadTemplate(templateId: string): Promise<void> {
     if (sections.length > 0) activeSection.set(sections[0]);
   } catch {
     templateBlocks.set([]);
+    templateTranslation.set(null);
     activeSection.set(null);
     // selectedTemplateId is intentionally NOT reset here — keeps the guard intact
     // so +page.svelte's reactive block won't re-trigger after a failed fetch.

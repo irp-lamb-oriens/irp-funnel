@@ -1,4 +1,5 @@
 import { sveltekit } from '@sveltejs/kit/vite';
+import { svelteTesting } from '@testing-library/svelte/vite';
 import { defineConfig } from 'vitest/config';
 import { execSync } from 'node:child_process';
 
@@ -21,7 +22,7 @@ const EVO_COMMIT = process.env.EVO_COMMIT || readGit('git rev-parse --short HEAD
 const EVO_COMMIT_MSG = process.env.EVO_COMMIT_MSG || readGit('git log -1 --pretty=%s', '');
 
 export default defineConfig({
-	plugins: [sveltekit()],
+	plugins: [sveltekit(), svelteTesting()],
 	css: {
 		preprocessorOptions: {
 			scss: {

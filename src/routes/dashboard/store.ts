@@ -1,6 +1,7 @@
 import { cachedRequest, invalidateRequests } from './utils/requestCache.ts';
 import { readNdjson, type StreamMessage } from './utils/ndjson.ts';
 import { agreedServices, optionCount, quoteValue } from '../../lib/quoteValue.ts';
+import type { TextKind, Translations } from '../../lib/proposalTranslation.ts';
 import { writable, derived, get } from 'svelte/store';
 import { browser } from '$app/environment';
 import store from '../../components/store.ts';
@@ -2890,6 +2891,8 @@ export interface Quote {
     services?: Array<{ id: string; title: string; description: string | null; price: number; role: string }> | null;
     total?: number | null;
   } | null;
+  /** The reviewed Spanish version of the texts the client reads. */
+  translations?: Translations | null;
 }
 
 export const QUOTE_STATUS_LABEL: Record<Quote['status'], { label: string; color: string }> = {
@@ -3217,6 +3220,25 @@ export interface QuoteTemplate {
   isDefault?: boolean;
   /** Explicit sort order — lower numbers appear first. Default templates use order 0. */
   order?: number;
+  /** The reviewed Spanish version of the blocks and tab names. */
+  translations?: Translations | null;
+}
+
+/** One text sent for translation, and what comes back. */
+export interface TextToTranslate {
+  key: string;
+  kind: TextKind;
+  text: string;
+}
+
+export interface TranslationResult {
+  translations: Record<string, string>;
+  failed: string[];
+}
+
+/** Spanish for a batch of proposal texts. Nothing is saved: the caller reviews it first. */
+export async function translateTexts(texts: TextToTranslate[]): Promise<TranslationResult> {
+  return apiFetch('/api/dashboard/translate', { method: 'POST', body: JSON.stringify({ texts }) });
 }
 
 /** Fetch all quote templates (newest first). */
@@ -3244,7 +3266,7 @@ export async function createQuoteTemplate(
 /** Partially update a quote template. */
 export async function updateQuoteTemplate(
   templateId: string,
-  updates: Partial<Pick<QuoteTemplate, 'name' | 'description' | 'category' | 'blocks' | 'destinationCountries'>>,
+  updates: Partial<Pick<QuoteTemplate, 'name' | 'description' | 'category' | 'blocks' | 'destinationCountries' | 'translations'>>,
 ): Promise<{ success: boolean; updatedFields: string[] }> {
   return apiFetch(`/api/dashboard/quote-templates/${templateId}`, {
     method: 'PATCH',

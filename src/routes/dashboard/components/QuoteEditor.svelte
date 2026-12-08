@@ -49,6 +49,8 @@
   import type { Quote, QuoteLineItem, QuoteLineTemplate, ServiceType, QuoteLabel } from '../store.ts';
 
   import StarRating from './StarRating.svelte';
+  import TranslationPanel from './TranslationPanel.svelte';
+  import { parseClientLanguage, quoteTexts, type StoredTranslation } from '$lib/proposalTranslation.ts';
 
   import { aggregateByCurrency } from '$lib/money.ts';
   import { chosenOptions, isAcceptedQuote, optionCount, optionsLabel, quoteValue } from '$lib/quoteValue.ts';
@@ -237,6 +239,22 @@
   // the line-item table never surfaced the "Approve with edits" button/modal.
   $: draftSnapshot = JSON.stringify({ title, notes, serviceType, defaultMarginPct, clientDescription, lineGroups, providerSnapshots });
   $: hasUnsavedEdits = !hydrating && draftSnapshot !== baseline;
+
+  // The Spanish version is made from the saved quote, never from unsaved edits.
+  $: translatableTexts = quote ? quoteTexts(quote) : [];
+  $: clientReadsSpanish = $selectedClient?.id === clientId && parseClientLanguage(($selectedClient as any)?.preferredLanguage) === 'es';
+  $: translationBlockedReason = !quoteId
+    ? 'Save the quote first. Its texts can be translated once it is saved.'
+    : hasUnsavedEdits
+      ? 'Save your changes first. The Spanish is made from the saved quote.'
+      : '';
+
+  async function saveSpanishVersion(translation: StoredTranslation) {
+    if (!quoteId || !quote) return;
+    const translations = { es: translation };
+    await updateQuote(clientId, quoteId, { translations });
+    quote = { ...quote, translations };
+  }
   let showApproveEditsModal = false; // confirm dialog for approving with pending edits
   // Transient hint shown when an approver clicks "Approve with edits" but hasn't
   // actually changed anything. Cleared automatically the moment a real edit lands.
@@ -1878,6 +1896,16 @@
           rows="3"
           bind:value={notes}
         ></textarea>
+      </div>
+
+      <div class="qe-field">
+        <TranslationPanel
+          texts={translatableTexts}
+          saved={quote?.translations?.es ?? null}
+          save={saveSpanishVersion}
+          {clientReadsSpanish}
+          blockedReason={translationBlockedReason}
+        />
       </div>
 
       <!-- Error message -->

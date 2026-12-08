@@ -20,6 +20,9 @@
    */
 
   import { onMount } from 'svelte';
+  import TranslationPanel from './TranslationPanel.svelte';
+  import { blockTexts, type StoredTranslation } from '$lib/proposalTranslation.ts';
+  import { sameTexts } from './translationDraft.ts';
   import {
     fetchQuoteTemplates,
     createQuoteTemplate,
@@ -374,6 +377,23 @@
 
   function updateBlockHtml(blockId: string, html: string) {
     editBlocks = editBlocks.map(b => b.id === blockId ? { ...b, html } : b);
+  }
+
+  // ─── Spanish version ──────────────────────────────────────────────────────────
+  // Made from the saved blocks, never from unsaved edits.
+  $: translatableTexts = blockTexts(selectedTemplate?.blocks ?? []);
+  $: translationBlockedReason = sameTexts(blockTexts(editBlocks), translatableTexts)
+    ? ''
+    : 'Save the template first. The Spanish is made from the saved blocks.';
+
+  async function saveSpanishVersion(translation: StoredTranslation) {
+    if (!selectedTemplate) return;
+    const translations = { es: translation };
+    await updateQuoteTemplate(selectedTemplate.templateId, { translations });
+    selectedTemplate = { ...selectedTemplate, translations };
+    templates = templates.map((template) =>
+      template.templateId === selectedTemplate!.templateId ? selectedTemplate! : template,
+    );
   }
 
   // ─── Save / Delete ────────────────────────────────────────────────────────────
@@ -844,6 +864,15 @@
                • Add-block palette built-in
              bind:blocks keeps editBlocks in sync with the parent save flow. -->
         <WysiwygEditor bind:blocks={editBlocks} />
+
+        {#if selectedTemplate}
+          <TranslationPanel
+            texts={translatableTexts}
+            saved={selectedTemplate.translations?.es ?? null}
+            save={saveSpanishVersion}
+            blockedReason={translationBlockedReason}
+          />
+        {/if}
 
         <div class="tv-apply-hint">
           💡 To apply this template to a quote, open the <strong>QuoteEditor</strong> → <em>"Use Template"</em> button.
