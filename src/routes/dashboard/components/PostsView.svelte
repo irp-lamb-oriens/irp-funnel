@@ -133,6 +133,9 @@
   let audienceTotal   = 0;
   let audienceMatched = 0;
   let audienceLoading = false;
+  // Set when the count could not be computed. Kept apart from a real 0 so the
+  // composer never shows "0 / 0" for a failed request.
+  let audienceError = '';
   let audienceDebounce: ReturnType<typeof setTimeout> | null = null;
 
   // Preview (iframe). previewSrcdoc is used for the article web preview.
@@ -367,6 +370,7 @@
 
   async function fetchAudience() {
     audienceLoading = true;
+    audienceError = '';
     try {
       const targeting = buildTargeting();
       const data = await apiFetch('/api/posts/audience-preview', {
@@ -375,7 +379,9 @@
       });
       audienceTotal   = data.total ?? 0;
       audienceMatched = data.matched ?? 0;
-    } catch { /* silent */ }
+    } catch (e) {
+      audienceError = e instanceof Error ? e.message : String(e);
+    }
     finally { audienceLoading = false; }
   }
 
@@ -1102,11 +1108,18 @@
         {#if audienceLoading}
           <span style="font-size:11px;color:var(--irp-text-dim);margin-left:4px;">calculating…</span>
         {/if}
-        <span class="posts-view__audience-count">
-          {audienceMatched} / {audienceTotal}
-        </span>
+        {#if !audienceError}
+          <span class="posts-view__audience-count">
+            {audienceMatched} / {audienceTotal}
+          </span>
+        {/if}
       </div>
-      {#if audienceMatched === 0 && audienceTotal > 0}
+      {#if audienceError}
+        <div class="posts-view__audience-warn" role="alert">
+          ⚠ Couldn't calculate the audience ({audienceError}).
+          <button type="button" class="posts-view__btn" on:click={fetchAudience} disabled={audienceLoading}>Retry</button>
+        </div>
+      {:else if audienceMatched === 0 && audienceTotal > 0}
         <div class="posts-view__audience-warn">⚠ No clients match the current filters — this post would not reach anyone.</div>
       {/if}
       {/if}
@@ -1142,8 +1155,8 @@
           <button
             class="posts-view__btn posts-view__btn--sendnow"
             on:click={sendNow}
-            disabled={saving || !title.trim() || !bodyHtml.trim() || audienceMatched === 0}
-            title="Dispatch immediately to all matching drip-enabled clients"
+            disabled={saving || !title.trim() || !bodyHtml.trim() || audienceMatched === 0 || !!audienceError}
+            title={audienceError ? 'The audience could not be calculated. Retry above first.' : 'Dispatch immediately to all matching drip-enabled clients'}
           >{saving ? 'Sending…' : (selectedPost?.status === 'dispatched' ? '🚀 Resend Now' : '🚀 Send Now')}</button>
         {/if}
 
