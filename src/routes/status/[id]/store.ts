@@ -689,7 +689,7 @@ export async function acceptQuote(
 
 import { derived } from 'svelte/store';
 import type { QuoteBlock } from '../../dashboard/store.ts';
-import type { StoredTranslation, Translations } from '../../../lib/proposalTranslation.ts';
+import { TRANSLATION_LEASE_HEADER, type StoredTranslation, type Translations } from '../../../lib/proposalTranslation.ts';
 
 export const selectedTemplateId  = writable<string | null>(null);
 export const templateBlocks      = writable<QuoteBlock[]>([]);
@@ -834,10 +834,15 @@ export async function saveProposalOverrideTranslation(
   projectId: string,
   templateId: string,
   translation: StoredTranslation,
+  leaseToken: string,
 ): Promise<void> {
   const data = await apiFetch(
     `/api/dashboard/clients/${projectId}/proposal-blocks-override`,
-    { method: 'PATCH', body: JSON.stringify({ templateId, translations: { es: translation } }) },
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ templateId, translations: { es: translation } }),
+      headers: { [TRANSLATION_LEASE_HEADER]: leaseToken },
+    },
   );
   proposalOverrides.set(data.proposalOverrides);
 }

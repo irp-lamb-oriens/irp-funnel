@@ -55,6 +55,7 @@
   import PendingBadge from './PendingBadge.svelte';
   import CrmLilyTab from './CrmLilyTab.svelte';
   import ClientEmailEditor from './ClientEmailEditor.svelte';
+  import AdditionalEmailsEditor from './AdditionalEmailsEditor.svelte';
   import QuotesTab from './QuotesTab.svelte';
   import ChargesTab from './ChargesTab.svelte';
   import ProvidersRfqPanel from './ProvidersRfqPanel.svelte';
@@ -1336,6 +1337,10 @@
                       value={typeof val === 'string' ? val : ''}
                       history={$selectedClient.rawDoc?.emailHistory ?? []}
                       shortId={$selectedClient.rawDoc?.shortId ?? ''}
+                    />
+                    <AdditionalEmailsEditor
+                      clientId={$selectedClient.id}
+                      emails={$selectedClient.additionalEmails ?? $selectedClient.rawDoc?.additionalEmails ?? []}
                     />
                   {:else}
                   <FieldControl

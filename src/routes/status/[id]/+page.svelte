@@ -64,7 +64,7 @@
   import BlockRenderer from "./BlockRenderer.svelte";
   import LanguageToggle from "./LanguageToggle.svelte";
   import TranslationPanel from "../../dashboard/components/TranslationPanel.svelte";
-  import { blockTexts, type StoredTranslation } from "../../../lib/proposalTranslation.ts";
+  import { blockTexts, translationLockKey, type StoredTranslation } from "../../../lib/proposalTranslation.ts";
   import { localizedTemplateBlocks, proposalStrings, sectionLabelOf } from "./portalLanguage.ts";
   import WysiwygEditor from "../../../lib/WysiwygEditor.svelte";
   import type { QuoteBlock } from "../../dashboard/store.ts";
@@ -565,9 +565,11 @@
   // from the client portal. Uses the same EmailPreviewDrawer as the dashboard —
   // it reacts to the presendEmail global store being set.
   let emailPreviewing = false;
+  let emailPreviewError = "";
   async function previewQuoteEmail() {
     if (!projectId) return;
     emailPreviewing = true;
+    emailPreviewError = "";
     try {
       const preview = await fetchEmailPreview(projectId, "pricing_summary");
       presendEmail.set({
@@ -580,6 +582,7 @@
       });
     } catch (err: any) {
       console.error("[status] previewQuoteEmail error:", err);
+      emailPreviewError = err?.message ?? "The email preview could not be loaded. Try again.";
     } finally {
       emailPreviewing = false;
     }
@@ -862,9 +865,9 @@
   // template's Spanish fills in for the blocks that were not changed.
   $: customizedProposal = $selectedTemplateId ? $proposalOverrides[$selectedTemplateId] : undefined;
 
-  async function saveCustomizedSpanish(translation: StoredTranslation) {
+  async function saveCustomizedSpanish(translation: StoredTranslation, leaseToken: string) {
     if (!$selectedTemplateId || !projectId) return;
-    await saveProposalOverrideTranslation(projectId, $selectedTemplateId, translation);
+    await saveProposalOverrideTranslation(projectId, $selectedTemplateId, translation, leaseToken);
   }
 
   async function handleResetProposal() {
@@ -1744,10 +1747,10 @@
       {#if $project}
         <div id="cp-your-details" class="cp-section-anchor">
           <div class="cp-dashboard__full-width-section">
-            <ClientFieldsCard />
+            <ClientFieldsCard {projectId} />
           </div>
           <div class="cp-dashboard__full-width-section">
-            <ChargesCard />
+            <ChargesCard {projectId} />
           </div>
         </div>
       {/if}
@@ -1876,6 +1879,7 @@
                       texts={blockTexts(customizedProposal.blocks)}
                       saved={customizedProposal.translations?.es ?? null}
                       inherited={$templateTranslation}
+                      lockKey={translationLockKey({ kind: 'proposal', clientId: projectId, templateId: $selectedTemplateId ?? '' })}
                       save={saveCustomizedSpanish}
                     />
                   {:else if !editingProposal}
@@ -2040,6 +2044,9 @@
                       Preview & Send
                     {/if}
                   </button>
+                  {#if emailPreviewError}
+                    <p class="cp-quote-email-trigger__error" role="alert">{emailPreviewError}</p>
+                  {/if}
                 </div>
               </div>
             </div>
@@ -2219,6 +2226,12 @@
     color: rgba(248, 250, 252, 0.45);
     margin: 0;
     line-height: 1.5;
+  }
+  :global(.cp-quote-email-trigger__error) {
+    margin: 0.5rem 0 0;
+    color: #fca5a5;
+    font-size: 0.8rem;
+    font-weight: 600;
   }
   :global(.cp-quote-email-trigger__btn) {
     display: inline-flex;

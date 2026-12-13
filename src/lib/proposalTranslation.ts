@@ -195,3 +195,36 @@ export function normalizeTranslations(raw: unknown, allowedTexts?: TranslatableT
     },
   };
 }
+
+/**
+ * What to store when someone saves Spanish: what was there, with each saved
+ * entry replaced by the incoming one. Entries the save does not carry are kept,
+ * so two people saving different texts never erase each other's work.
+ */
+export function mergeTranslations(saved: unknown, incoming: unknown): Translations | null {
+  const before = normalizeTranslations(saved)?.es;
+  const after = normalizeTranslations(incoming)?.es;
+  if (!after) return before ? { es: before } : null;
+  return { es: { ...after, entries: { ...(before?.entries ?? {}), ...after.entries } } };
+}
+
+/** The document a Spanish version is saved on. */
+export type TranslationTarget =
+  | { kind: "template"; templateId: string }
+  | { kind: "proposal"; clientId: string; templateId: string }
+  | { kind: "quote"; clientId: string; quoteId: string };
+
+/** The one name for a document's Spanish, used to lock it while someone edits it. */
+export function translationLockKey(target: TranslationTarget): string {
+  switch (target.kind) {
+    case "template":
+      return `template:${target.templateId}`;
+    case "proposal":
+      return `proposal:${target.clientId}:${target.templateId}`;
+    case "quote":
+      return `quote:${target.clientId}:${target.quoteId}`;
+  }
+}
+
+/** The request header a save of Spanish carries its lease token in. */
+export const TRANSLATION_LEASE_HEADER = "x-translation-lease";

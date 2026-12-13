@@ -8,15 +8,15 @@
    * change + save; the rest are read-only. Fully data-driven from the
    * `clientFields` store (populated by fetchProject) — zero hardcoded fields.
    *
-   * Self-contained: reads the projectId from the route params and persists via
+   * Takes the project's resolved id from the page and persists via
    * the shared `saveClientFields` store action (PATCH /details, server-validated
    * against the same registry). Renders nothing when there are no client fields,
    * so it's invisible until an operator opts a field in — fully backward compatible.
    */
-  import { page } from '$app/stores';
   import { clientFields, saveClientFields } from './store.ts';
 
-  $: projectId = $page.params.id;
+  /** The project's document id, as resolved by the page. */
+  export let projectId: string;
 
   // Local editable drafts, keyed by field id. Seeded from the store and
   // re-seeded whenever the store changes (e.g. after a save or refetch).

@@ -21,7 +21,7 @@
 
   import { onMount } from 'svelte';
   import TranslationPanel from './TranslationPanel.svelte';
-  import { blockTexts, type StoredTranslation } from '$lib/proposalTranslation.ts';
+  import { blockTexts, translationLockKey, type StoredTranslation } from '$lib/proposalTranslation.ts';
   import { sameTexts } from './translationDraft.ts';
   import {
     fetchQuoteTemplates,
@@ -386,10 +386,10 @@
     ? ''
     : 'Save the template first. The Spanish is made from the saved blocks.';
 
-  async function saveSpanishVersion(translation: StoredTranslation) {
+  async function saveSpanishVersion(translation: StoredTranslation, leaseToken: string) {
     if (!selectedTemplate) return;
     const translations = { es: translation };
-    await updateQuoteTemplate(selectedTemplate.templateId, { translations });
+    await updateQuoteTemplate(selectedTemplate.templateId, { translations }, leaseToken);
     selectedTemplate = { ...selectedTemplate, translations };
     templates = templates.map((template) =>
       template.templateId === selectedTemplate!.templateId ? selectedTemplate! : template,
@@ -869,6 +869,7 @@
           <TranslationPanel
             texts={translatableTexts}
             saved={selectedTemplate.translations?.es ?? null}
+            lockKey={translationLockKey({ kind: 'template', templateId: selectedTemplate.templateId })}
             save={saveSpanishVersion}
             blockedReason={translationBlockedReason}
           />

@@ -1,8 +1,9 @@
 import { cachedRequest, invalidateRequests } from './utils/requestCache.ts';
 import { readNdjson, type StreamMessage } from './utils/ndjson.ts';
 import { agreedServices, optionCount, quoteValue } from '../../lib/quoteValue.ts';
-import type { TextKind, Translations } from '../../lib/proposalTranslation.ts';
+import { TRANSLATION_LEASE_HEADER, type TextKind, type Translations } from '../../lib/proposalTranslation.ts';
 import { writable, derived, get } from 'svelte/store';
+import { noteLeaseBroadcast } from './translationLeaseHolders.ts';
 import { browser } from '$app/environment';
 import store from '../../components/store.ts';
 import {
@@ -70,6 +71,8 @@ export interface MeetingNotes {
 
 export interface Client {
   id: string;
+  /** A spouse or partner on the project: opens the portal, copied on emails. */
+  additionalEmails?: string[];
   sessionId: string;
   name: string;
   surname: string;
@@ -1603,6 +1606,8 @@ export async function initDashboardSocket() {
       dashboardSocket.emit('dashboard_register', { email, token });
     });
 
+    dashboardSocket.on('translation_lease', noteLeaseBroadcast);
+
     dashboardSocket.on('pending_emails_updated', (data: any) => {
       const { consultationDocId } = data || {};
       if (!consultationDocId) return;
@@ -2160,6 +2165,37 @@ export async function changeClientEmail(id: string, email: string, note?: string
   selectedClient.update((c) => patchClient(c));
 
   return data;
+}
+
+/**
+ * Add or remove an additional email on a client's project (a spouse who
+ * follows the move): it can open the portal and is copied on the client's
+ * emails. The server validates and logs the change; both return the new list.
+ */
+export async function addAdditionalEmail(id: string, email: string): Promise<string[]> {
+  const data = await apiFetch(`/api/dashboard/clients/${id}/additional-emails`, {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+  applyAdditionalEmails(id, data.additionalEmails);
+  return data.additionalEmails;
+}
+
+export async function removeAdditionalEmail(id: string, email: string): Promise<string[]> {
+  const data = await apiFetch(`/api/dashboard/clients/${id}/additional-emails/${encodeURIComponent(email)}`, {
+    method: 'DELETE',
+  });
+  applyAdditionalEmails(id, data.additionalEmails);
+  return data.additionalEmails;
+}
+
+function applyAdditionalEmails(id: string, additionalEmails: string[]) {
+  const patchClient = (c: Client | null): Client | null =>
+    !c || c.id !== id
+      ? c
+      : ({ ...c, additionalEmails, ...(c.rawDoc ? { rawDoc: { ...c.rawDoc, additionalEmails } } : {}) } as Client);
+  clients.update((list) => list.map((c) => patchClient(c) ?? c));
+  selectedClient.update((c) => patchClient(c));
 }
 
 /**
@@ -2960,11 +2996,18 @@ export async function updateQuote(
   clientId: string,
   quoteId: string,
   updates: Partial<Quote>,
+  leaseToken?: string,
 ): Promise<{ success: boolean; updatedFields: string[] }> {
   return apiFetch(`/api/dashboard/clients/${clientId}/quotes/${quoteId}`, {
     method: 'PATCH',
     body: JSON.stringify(updates),
+    headers: leaseHeaders(leaseToken),
   });
+}
+
+/** Saving Spanish needs the document's lease (translationLease.ts); other saves send nothing extra. */
+export function leaseHeaders(leaseToken?: string): Record<string, string> {
+  return leaseToken ? { [TRANSLATION_LEASE_HEADER]: leaseToken } : {};
 }
 
 /** Delete a quote permanently. */
@@ -3267,10 +3310,12 @@ export async function createQuoteTemplate(
 export async function updateQuoteTemplate(
   templateId: string,
   updates: Partial<Pick<QuoteTemplate, 'name' | 'description' | 'category' | 'blocks' | 'destinationCountries' | 'translations'>>,
+  leaseToken?: string,
 ): Promise<{ success: boolean; updatedFields: string[] }> {
   return apiFetch(`/api/dashboard/quote-templates/${templateId}`, {
     method: 'PATCH',
     body: JSON.stringify(updates),
+    headers: leaseHeaders(leaseToken),
   });
 }
 

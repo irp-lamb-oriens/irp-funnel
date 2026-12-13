@@ -5,9 +5,16 @@
    *
    * Nothing reaches a client until it is saved here. A text with no saved
    * Spanish, or whose English changed afterwards, is shown to the client in English.
+   *
+   * One person edits a document's Spanish at a time: the first edit or
+   * translation takes the document's lease, the save sends it, and everyone
+   * else sees who is editing until they finish (translationLease.ts).
    */
+  import { onDestroy, onMount } from 'svelte';
   import type { StoredTranslation, TranslatableText, TranslationState } from '../../../lib/proposalTranslation.ts';
-  import { translateTexts } from '../store.ts';
+  import { authEmail, translateTexts } from '../store.ts';
+  import { createLeaseSession, type LeaseSession } from '../translationLease.ts';
+  import { otherEditor, translationLeaseHolders } from '../translationLeaseHolders.ts';
   import { sanitizeHtml } from '../../status/[id]/sanitizeHtml.ts';
   import {
     draftState,
@@ -23,7 +30,10 @@
   export let saved: StoredTranslation | null = null;
   /** Spanish to start from where `saved` has none, e.g. the shared template's. */
   export let inherited: StoredTranslation | null = null;
-  export let save: (translation: StoredTranslation) => Promise<void>;
+  /** The document's lock key (translationLockKey). */
+  export let lockKey: string;
+  /** Saves the Spanish; `leaseToken` goes in the LEASE_HEADER of the request. */
+  export let save: (translation: StoredTranslation, leaseToken: string) => Promise<void>;
   export let clientReadsSpanish = false;
   /** Why the Spanish cannot be worked on right now; empty when it can. */
   export let blockedReason = '';
@@ -42,6 +52,43 @@
   let progress = '';
   let problem = '';
 
+  const SESSION_CHECK_MS = 15_000;
+  let session: LeaseSession = createLeaseSession(lockKey);
+  let sessionKey = lockKey;
+  let claiming = false;
+  let now = Date.now();
+  let clock: ReturnType<typeof setInterval>;
+
+  $: if (lockKey !== sessionKey) {
+    endSession(session);
+    session = createLeaseSession(lockKey);
+    sessionKey = lockKey;
+  }
+  $: editingNow = otherEditor($translationLeaseHolders, lockKey, $authEmail, now);
+
+  onMount(() => {
+    clock = setInterval(() => (now = Date.now()), SESSION_CHECK_MS);
+  });
+  onDestroy(() => {
+    clearInterval(clock);
+    endSession(session);
+  });
+
+  function endSession(ending: LeaseSession) {
+    ending.end().catch((error) => console.warn('[TranslationPanel] lease release failed', error));
+  }
+
+  /** Takes this document's lease; false (and says why) when someone else edits it. */
+  async function claim(): Promise<boolean> {
+    try {
+      await session.ensure();
+      return true;
+    } catch (error: any) {
+      problem = error?.message ?? 'Someone else is editing this Spanish version.';
+      return false;
+    }
+  }
+
   $: startFrom(texts, saved, inherited);
   $: pending = pendingTexts(texts, drafts);
   $: summary = pending.length === 0
@@ -57,9 +104,14 @@
     drafts = { ...drafts, [key]: { text, confirmed: true } };
     dirty = true;
     progress = '';
+    if (!claiming) {
+      claiming = true;
+      claim().then((held) => (claiming = held));
+    }
   }
 
   async function translatePending() {
+    if (!(await claim())) return;
     const batches = translationBatches(pending);
     const failed: string[] = [];
     busy = true;
@@ -88,9 +140,12 @@
     busy = true;
     problem = '';
     try {
-      await save(translationToSave(texts, drafts, saved, new Date()));
+      const leaseToken = await session.ensure();
+      await save(translationToSave(texts, drafts, saved, new Date()), leaseToken);
       dirty = false;
       progress = 'Spanish version saved.';
+      await session.end();
+      claiming = false;
     } catch (error: any) {
       problem = error?.message ?? 'The Spanish version was not saved. Try again.';
     } finally {
@@ -144,6 +199,11 @@
   {:else if texts.length === 0}
     <p class="tp__note" role="status">There is no client-facing text to translate yet.</p>
   {:else}
+    {#if editingNow}
+      <p class="tp__warning" role="status">
+        {editingNow} is editing this Spanish version. You can read it; translating and saving wait until they finish.
+      </p>
+    {/if}
     {#if clientReadsSpanish && pending.length > 0}
       <p class="tp__warning" role="alert">
         This client reads Spanish. {pending.length === 1 ? '1 text' : `${pending.length} texts`} would reach them in English.
@@ -155,7 +215,7 @@
         type="button"
         class="tp__btn"
         on:click={translatePending}
-        disabled={busy || pending.length === 0}
+        disabled={busy || pending.length === 0 || !!editingNow}
         title={pending.length === 0 ? 'Every text already has current Spanish' : undefined}
       >Translate {pending.length === 1 ? '1 text' : `${pending.length} texts`}</button>
       <button type="button" class="tp__btn" on:click={() => (open = !open)} aria-expanded={open}>
@@ -165,7 +225,7 @@
         type="button"
         class="tp__btn tp__btn--primary"
         on:click={saveReviewed}
-        disabled={busy || !dirty}
+        disabled={busy || !dirty || !!editingNow}
         title={!dirty ? 'Nothing new to save' : undefined}
       >Save Spanish version</button>
       {#if progress}<span class="tp__progress" role="status">{progress}</span>{/if}

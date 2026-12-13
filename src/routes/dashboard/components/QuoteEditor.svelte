@@ -50,7 +50,7 @@
 
   import StarRating from './StarRating.svelte';
   import TranslationPanel from './TranslationPanel.svelte';
-  import { parseClientLanguage, quoteTexts, type StoredTranslation } from '$lib/proposalTranslation.ts';
+  import { parseClientLanguage, quoteTexts, translationLockKey, type StoredTranslation } from '$lib/proposalTranslation.ts';
 
   import { aggregateByCurrency } from '$lib/money.ts';
   import { chosenOptions, isAcceptedQuote, optionCount, optionsLabel, quoteValue } from '$lib/quoteValue.ts';
@@ -232,12 +232,10 @@
   // True when the in-editor form differs from the clean server `baseline` (the
   // last-fetched/saved quote). Drives the "Approve without your edits?" modal so
   // an approver never silently loses edits by clicking the plain Approve button.
-  // IMPORTANT: inline the field references here (rather than calling draftCore())
-  // so Svelte's reactivity actually tracks title/lineGroups/notes/etc. A `$:` that
-  // only *calls* a function never re-runs when the values inside that function
-  // change — which previously left `hasUnsavedEdits` stuck at false, so editing
-  // the line-item table never surfaced the "Approve with edits" button/modal.
-  $: draftSnapshot = JSON.stringify({ title, notes, serviceType, defaultMarginPct, clientDescription, lineGroups, providerSnapshots });
+  // IMPORTANT: pass the fields as arguments (rather than calling draftCore())
+  // so Svelte's reactivity tracks them. A `$:` that only *calls* a function never
+  // re-runs when the values inside that function change.
+  $: draftSnapshot = serializeDraft(title, notes, serviceType, defaultMarginPct, clientDescription, lineGroups, providerSnapshots, paymentSchedule);
   $: hasUnsavedEdits = !hydrating && draftSnapshot !== baseline;
 
   // The Spanish version is made from the saved quote, never from unsaved edits.
@@ -249,10 +247,12 @@
       ? 'Save your changes first. The Spanish is made from the saved quote.'
       : '';
 
-  async function saveSpanishVersion(translation: StoredTranslation) {
+  $: translationLock = translationLockKey({ kind: 'quote', clientId, quoteId: quoteId ?? 'new' });
+
+  async function saveSpanishVersion(translation: StoredTranslation, leaseToken: string) {
     if (!quoteId || !quote) return;
     const translations = { es: translation };
-    await updateQuote(clientId, quoteId, { translations });
+    await updateQuote(clientId, quoteId, { translations }, leaseToken);
     quote = { ...quote, translations };
   }
   let showApproveEditsModal = false; // confirm dialog for approving with pending edits
@@ -503,8 +503,17 @@
   let baseline = '';           // serialized clean state (post-load, pre-draft)
   let draftSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function draftCore(): string {
+  /**
+   * The one serialization of the editable form. Both the clean `baseline` and
+   * the live `draftSnapshot` go through it, so they always compare the same
+   * fields: when they listed different ones, every opened quote looked edited.
+   */
+  function serializeDraft(...fields: unknown[]): string {
+    const [title, notes, serviceType, defaultMarginPct, clientDescription, lineGroups, providerSnapshots, paymentSchedule] = fields;
     return JSON.stringify({ title, notes, serviceType, defaultMarginPct, clientDescription, lineGroups, providerSnapshots, paymentSchedule });
+  }
+  function draftCore(): string {
+    return serializeDraft(title, notes, serviceType, defaultMarginPct, clientDescription, lineGroups, providerSnapshots, paymentSchedule);
   }
   function draftPayload() {
     return { v: 1, savedAt: new Date().toISOString(), title, notes, serviceType, defaultMarginPct, clientDescription, lineGroups, providerSnapshots, paymentSchedule, titleTouched };
@@ -1902,6 +1911,7 @@
         <TranslationPanel
           texts={translatableTexts}
           saved={quote?.translations?.es ?? null}
+          lockKey={translationLock}
           save={saveSpanishVersion}
           {clientReadsSpanish}
           blockedReason={translationBlockedReason}

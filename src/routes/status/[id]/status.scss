@@ -1992,7 +1992,9 @@
    This block is route-local (status.scss is imported only by the portal page),
    so it CANNOT affect the dashboard — it simply re-supplies the modal chrome,
    restyled white-based / dark-foreground / teal-accent to match the client
-   portal + style bible. Layered above the staff bar + Lily chat (max z 1200). */
+   portal + style bible. Layered above everything on the page, including the
+   site header (Header.svelte: bar 10010, open menu 10020): below it, the header
+   covered the drawer's title and its close button. */
 
 $epd-bg:        #ffffff;
 $epd-bg-2:      #f8fafc;
@@ -2006,6 +2008,8 @@ $epd-dim:       #94a3b8;
 $epd-accent:    var(--color-highlight-2, #02b5bb);
 $epd-accent-h:  #0a7e82;
 $epd-warning:   #b45309;
+$epd-z-overlay: 10030;
+$epd-z-drawer:  $epd-z-overlay + 1;
 
 @keyframes epd-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes epd-slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
@@ -2017,7 +2021,7 @@ $epd-warning:   #b45309;
   background: rgba(15, 23, 42, 0.42);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-  z-index: 4000;
+  z-index: $epd-z-overlay;
   animation: epd-fade-in 200ms ease-out;
 }
 
@@ -2030,7 +2034,7 @@ $epd-warning:   #b45309;
   height: 100dvh;
   background: $epd-bg;
   border-left: 1px solid $epd-border;
-  z-index: 4001;
+  z-index: $epd-z-drawer;
   display: flex;
   flex-direction: column;
   box-shadow: -18px 0 60px rgba(15, 23, 42, 0.22);

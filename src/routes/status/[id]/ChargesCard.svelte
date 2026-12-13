@@ -7,17 +7,16 @@
    * the balance still outstanding per accepted quote. Draft invoices never
    * appear — a draft is finance's working copy.
    *
-   * Self-contained: reads the projectId from the route params, fetches via the
-   * shared `fetchCharges` store action (GET /api/client-status/project/:id/charges),
+   * Takes the project's resolved id from the page (the address bar may show the
+   * client's short reference instead), fetches via the shared `fetchCharges` store action (GET /api/client-status/project/:id/charges),
    * and re-renders reactively off the `charges` store. Renders nothing when the
    * client has no sent charges yet, so it's invisible until finance bills them —
    * fully backward compatible.
    */
-  import { onMount } from 'svelte';
-  import { page } from '$app/stores';
   import { charges, fetchCharges } from './store.ts';
 
-  $: projectId = $page.params.id;
+  /** The project's document id, as resolved by the page. */
+  export let projectId: string;
 
   let loading = false;
   let errorMsg = '';
@@ -37,7 +36,7 @@
     }
   }
 
-  onMount(load);
+  $: if (projectId) load();
 
   function money(n: number | null | undefined): string {
     if (typeof n !== 'number' || !Number.isFinite(n)) return '\u2014';
