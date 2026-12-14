@@ -69,10 +69,20 @@ export interface MeetingNotes {
   text: string;
 }
 
+/** Someone on a client's project besides the client (server: helper/projectContacts.ts). */
+export interface ProjectContact {
+  email: string;
+  source: 'added' | 'call_invite' | 'field';
+  /** "Added", "Call invite", or the label of the Overview field it comes from. */
+  label: string;
+}
+
 export interface Client {
   id: string;
-  /** A spouse or partner on the project: opens the portal, copied on emails. */
+  /** Emails added by hand to the project (a spouse). */
   additionalEmails?: string[];
+  /** Everyone on the project besides the client: they open the portal and are copied on the client's emails. */
+  projectContacts?: ProjectContact[];
   sessionId: string;
   name: string;
   surname: string;
@@ -2172,28 +2182,38 @@ export async function changeClientEmail(id: string, email: string, note?: string
  * follows the move): it can open the portal and is copied on the client's
  * emails. The server validates and logs the change; both return the new list.
  */
-export async function addAdditionalEmail(id: string, email: string): Promise<string[]> {
-  const data = await apiFetch(`/api/dashboard/clients/${id}/additional-emails`, {
+interface ProjectContactsReply {
+  additionalEmails: string[];
+  projectContacts: ProjectContact[];
+}
+
+export async function addAdditionalEmail(id: string, email: string): Promise<ProjectContact[]> {
+  const data: ProjectContactsReply = await apiFetch(`/api/dashboard/clients/${id}/additional-emails`, {
     method: 'POST',
     body: JSON.stringify({ email }),
   });
-  applyAdditionalEmails(id, data.additionalEmails);
-  return data.additionalEmails;
+  applyProjectContacts(id, data);
+  return data.projectContacts;
 }
 
-export async function removeAdditionalEmail(id: string, email: string): Promise<string[]> {
-  const data = await apiFetch(`/api/dashboard/clients/${id}/additional-emails/${encodeURIComponent(email)}`, {
+export async function removeAdditionalEmail(id: string, email: string): Promise<ProjectContact[]> {
+  const data: ProjectContactsReply = await apiFetch(`/api/dashboard/clients/${id}/additional-emails/${encodeURIComponent(email)}`, {
     method: 'DELETE',
   });
-  applyAdditionalEmails(id, data.additionalEmails);
-  return data.additionalEmails;
+  applyProjectContacts(id, data);
+  return data.projectContacts;
 }
 
-function applyAdditionalEmails(id: string, additionalEmails: string[]) {
+function applyProjectContacts(id: string, { additionalEmails, projectContacts }: ProjectContactsReply) {
   const patchClient = (c: Client | null): Client | null =>
     !c || c.id !== id
       ? c
-      : ({ ...c, additionalEmails, ...(c.rawDoc ? { rawDoc: { ...c.rawDoc, additionalEmails } } : {}) } as Client);
+      : ({
+          ...c,
+          additionalEmails,
+          projectContacts,
+          ...(c.rawDoc ? { rawDoc: { ...c.rawDoc, additionalEmails } } : {}),
+        } as Client);
   clients.update((list) => list.map((c) => patchClient(c) ?? c));
   selectedClient.update((c) => patchClient(c));
 }

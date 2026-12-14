@@ -1340,7 +1340,7 @@
                     />
                     <AdditionalEmailsEditor
                       clientId={$selectedClient.id}
-                      emails={$selectedClient.additionalEmails ?? $selectedClient.rawDoc?.additionalEmails ?? []}
+                      contacts={$selectedClient.projectContacts ?? []}
                     />
                   {:else}
                   <FieldControl

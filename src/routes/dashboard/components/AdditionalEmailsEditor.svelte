@@ -1,16 +1,18 @@
 <script lang="ts">
   /**
-   * AdditionalEmailsEditor.svelte — other people on the client's project, such
-   * as a spouse, listed under the client's email on the Overview.
+   * AdditionalEmailsEditor.svelte — the people on the client's project besides
+   * the client, listed under the client's email on the Overview.
    *
-   * Each additional email can open the client portal with its own login code
-   * and is copied on every email the client receives. The client's own email
-   * stays the one identity; it changes only through ClientEmailEditor.
+   * Every contact can open the client portal with its own login code and is
+   * copied on every email the client receives. They come from three places:
+   * added here by hand (removable here), invited to a call (removed from the
+   * invite) or written in an Overview email field (edited in that field).
+   * The client's own email stays the one identity (ClientEmailEditor).
    */
-  import { addAdditionalEmail, removeAdditionalEmail } from '../store.ts';
+  import { addAdditionalEmail, removeAdditionalEmail, type ProjectContact } from '../store.ts';
 
   export let clientId: string;
-  export let emails: string[] = [];
+  export let contacts: ProjectContact[] = [];
 
   let adding = false;
   let draft = '';
@@ -55,13 +57,15 @@
 </script>
 
 <div class="extra-emails">
-  {#if emails.length}
-    <ul class="extra-emails__list" aria-label="Additional emails">
-      {#each emails as email (email)}
+  {#if contacts.length}
+    <ul class="extra-emails__list" aria-label="People on this project">
+      {#each contacts as contact (contact.email)}
         <li class="extra-emails__item">
-          <span class="extra-emails__value">{email}</span>
-          <span class="extra-emails__tag" title="Opens the portal and gets a copy of the client's emails">portal + CC</span>
-          <button type="button" class="extra-emails__link" disabled={saving} on:click={() => remove(email)} aria-label="Remove {email}">Remove</button>
+          <span class="extra-emails__value">{contact.email}</span>
+          <span class="extra-emails__tag" title="Opens the portal and gets a copy of the client's emails">{contact.label} · portal + CC</span>
+          {#if contact.source === 'added'}
+            <button type="button" class="extra-emails__link" disabled={saving} on:click={() => remove(contact.email)} aria-label="Remove {contact.email}">Remove</button>
+          {/if}
         </li>
       {/each}
     </ul>

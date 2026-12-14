@@ -13,8 +13,8 @@ describe('AdditionalEmailsEditor', () => {
   });
 
   it('adds a spouse to the project', async () => {
-    vi.mocked(addAdditionalEmail).mockResolvedValue(['mary@example.com']);
-    render(AdditionalEmailsEditor, { props: { clientId: 'c1', emails: [] } });
+    vi.mocked(addAdditionalEmail).mockResolvedValue([{ email: 'mary@example.com', source: 'added', label: 'Added' }]);
+    render(AdditionalEmailsEditor, { props: { clientId: 'c1', contacts: [] } });
 
     await fireEvent.click(screen.getByRole('button', { name: '+ Add another email' }));
     const input = screen.getByLabelText(/Another email for this project/);
@@ -29,7 +29,7 @@ describe('AdditionalEmailsEditor', () => {
 
   it('says why an email was refused and keeps the form open', async () => {
     vi.mocked(addAdditionalEmail).mockRejectedValue(new Error("That is already the client's main email."));
-    render(AdditionalEmailsEditor, { props: { clientId: 'c1', emails: [] } });
+    render(AdditionalEmailsEditor, { props: { clientId: 'c1', contacts: [] } });
 
     await fireEvent.click(screen.getByRole('button', { name: '+ Add another email' }));
     await fireEvent.input(screen.getByLabelText(/Another email for this project/), { target: { value: 'john@example.com' } });
@@ -42,11 +42,28 @@ describe('AdditionalEmailsEditor', () => {
   it('removes an email after confirming', async () => {
     vi.mocked(removeAdditionalEmail).mockResolvedValue([]);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
-    render(AdditionalEmailsEditor, { props: { clientId: 'c1', emails: ['mary@example.com'] } });
+    render(AdditionalEmailsEditor, { props: { clientId: 'c1', contacts: [{ email: 'mary@example.com', source: 'added', label: 'Added' }] } });
 
     expect(screen.getByText('mary@example.com')).toBeInTheDocument();
     await fireEvent.click(screen.getByRole('button', { name: 'Remove mary@example.com' }));
 
     await waitFor(() => expect(removeAdditionalEmail).toHaveBeenCalledWith('c1', 'mary@example.com'));
+  });
+
+  it('lists call invitees and email fields too, removable only where they were set', () => {
+    render(AdditionalEmailsEditor, {
+      props: {
+        clientId: 'c1',
+        contacts: [
+          { email: 'ann@example.com', source: 'call_invite', label: 'Call invite' },
+          { email: 'accounts@corp.com', source: 'field', label: 'Billing email' },
+        ],
+      },
+    });
+
+    expect(screen.getByText('ann@example.com')).toBeInTheDocument();
+    expect(screen.getByText('Call invite · portal + CC')).toBeInTheDocument();
+    expect(screen.getByText('Billing email · portal + CC')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Remove/ })).not.toBeInTheDocument();
   });
 });
