@@ -63,3 +63,13 @@ export function reconstructEmailFromProjectId(projectId: string): string {
 export function portalAddress(reference: string, current: { search: string; hash: string }): string {
 	return `/status/${encodeURIComponent(reference)}${current.search ?? ''}${current.hash ?? ''}`;
 }
+
+/**
+ * The 8-character client reference in what staff type or paste: "3fa9c1d2",
+ * "3FA9C1D2", "#3fa9c1d2" or "Ref. 3fa9c1d2" as it appears in emails. Returns it
+ * lowercased, or null when the text is not a reference.
+ */
+export function clientRefIn(text: string): string | null {
+	const bare = String(text ?? "").trim().replace(/^ref\.?\s*[:#]?\s*/i, "").replace(/^#\s*/, "");
+	return /^[0-9a-f]{8}$/i.test(bare) ? bare.toLowerCase() : null;
+}

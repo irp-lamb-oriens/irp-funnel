@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { emailToLegacyDocId, normalizeEmail, portalAddress, reconstructEmailFromProjectId } from './clientIdentity.ts';
+import { clientRefIn, emailToLegacyDocId, normalizeEmail, portalAddress, reconstructEmailFromProjectId } from './clientIdentity.ts';
 
 describe('clientIdentity', () => {
 	it('normalizes emails by trimming and lowercasing', () => {
@@ -80,4 +80,18 @@ describe('moving the portal address to the client reference', () => {
 		expect(page).toContain('goto(portalAddress(');
 		expect(page).not.toMatch(/goto\(\s*`\/status\//);
 	});
+});
+
+describe('clientRefIn', () => {
+	it.each([
+		['3fa9c1d2', '3fa9c1d2'],
+		['3FA9C1D2', '3fa9c1d2'],
+		['  #3fa9c1d2 ', '3fa9c1d2'],
+		['Ref. 3fa9c1d2', '3fa9c1d2'],
+		['ref:3FA9C1D2', '3fa9c1d2'],
+		['REF #3fa9c1d2', '3fa9c1d2'],
+	])('reads %j as a reference', (text, ref) => expect(clientRefIn(text)).toBe(ref));
+
+	it.each(['3fa9c1d', '3fa9c1d2a', 'maria', 'g3a9c1d2', 'Ref.', ''])('does not read %j as a reference', (text) =>
+		expect(clientRefIn(text)).toBeNull());
 });

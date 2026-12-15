@@ -27,6 +27,7 @@
 
   } from './store.ts';
   import { toasts } from './toastStore.ts';
+  import { clientRefIn } from '../../lib/clientIdentity.ts';
   import { fly } from 'svelte/transition';
   import { flip } from 'svelte/animate';
   import { cubicOut } from 'svelte/easing';
@@ -677,6 +678,13 @@
   // Enter in the search box runs the indexed server lookup, so a client is
   // found by an email in any capitalization, a former email, their 8-character
   // reference or an old id, even when that text is not on their card.
+  // A reference ("3fa9c1d2", "Ref. 3fa9c1d2") is looked up as soon as it is
+  // typed or pasted: the client may not be among the cards loaded on the board.
+  function handleSearchInput() {
+    searchLookupIds.set([]);
+    if (clientRefIn($searchQuery)) lookupClients($searchQuery).catch(() => { /* the typed filter still applies */ });
+  }
+
   function handleSearchKeydown(e: KeyboardEvent) {
     if (e.key !== 'Enter') return;
     lookupClients($searchQuery).catch(() => { /* the typed filter still applies */ });
@@ -826,7 +834,7 @@
             aria-label="Search clients"
             placeholder="Search clients… (Enter: find by email or Ref.)"
             bind:value={$searchQuery}
-            on:input={() => searchLookupIds.set([])}
+            on:input={handleSearchInput}
             on:keydown={handleSearchKeydown}
           />
         </div>

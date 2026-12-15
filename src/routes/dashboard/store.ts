@@ -3,6 +3,7 @@ import { readNdjson, type StreamMessage } from './utils/ndjson.ts';
 import { agreedServices, optionCount, quoteValue } from '../../lib/quoteValue.ts';
 import { TRANSLATION_LEASE_HEADER, type TextKind, type Translations } from '../../lib/proposalTranslation.ts';
 import { writable, derived, get } from 'svelte/store';
+import { clientRefIn } from '../../lib/clientIdentity.ts';
 import { noteLeaseBroadcast } from './translationLeaseHolders.ts';
 import { browser } from '$app/environment';
 import store from '../../components/store.ts';
@@ -1132,7 +1133,7 @@ export const filteredClients = derived([clients, searchQuery, filters, searchLoo
       // The client's own identifiers: typing an id (the current one, or one
       // the client had before the cut over or a merge) finds them as you type.
       const identity = `${c.id} ${(c as any).shortId ?? ''} ${((c as any).previousEmails ?? []).join(' ')} ${((c as any).formerIds ?? []).join(' ')}`.toLowerCase();
-      if (!haystack.includes(q) && !identity.includes(q) && !$lookupIds.includes(c.id)) return false;
+      if (!haystack.includes(q) && !identity.includes(clientRefIn(q) ?? q) && !$lookupIds.includes(c.id)) return false;
     }
 
     // 2. Field filters
