@@ -18,7 +18,6 @@
    *
    * Props
    * projectId   — Firestore doc ID
-   * isStaff     — disables the Accept CTA (staff-bypass guard; mirrors backend 403)
    * onViewQuote — callback to switch to the Quote tab (for the "View quote" link)
    */
   import { onMount } from 'svelte';
@@ -27,9 +26,9 @@
     acceptQuote, loadQuotes, project,
     type ClientQuote,
   } from './store.ts';
+  import { acceptNotice } from './portalLanguage.ts';
  
   export let projectId: string;
-  export let isStaff: boolean = false;
   /** Callback that switches the portal to the "Quote" (read-only) tab. */
   export let onViewQuote: (() => void) | null = null;
  
@@ -89,7 +88,7 @@
   })();
  
   // Button gate: both fields required.
-  $: isReady = consent && fullName.trim().length > 0 && !!targetQuote && !isStaff;
+  $: isReady = consent && fullName.trim().length > 0 && !!targetQuote && !$acceptNotice;
  
   // ── Submit ───────────────────────────────────────────────────────────────
   async function handleAccept() {
@@ -324,11 +323,10 @@
  
       </label>
  
-      {#if isStaff}
+      {#if $acceptNotice}
         <div class="qa-staff-notice">
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          Only the client can sign and accept their own quote.
-          This button is disabled for staff.
+          {$acceptNotice}
         </div>
       {/if}
  

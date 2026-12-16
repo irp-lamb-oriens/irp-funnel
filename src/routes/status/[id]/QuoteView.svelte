@@ -10,7 +10,8 @@
   import { renderMarkdown } from './renderMarkdown.ts';
   import { project } from './store.ts';
   import { localizeQuote } from '../../../lib/proposalTranslation.ts';
-  import { portalLanguage, proposalStrings, reportQuoteSpanish } from './portalLanguage.ts';
+  import { acceptNotice, portalLanguage, proposalStrings, reportQuoteSpanish } from './portalLanguage.ts';
+  import { authToken } from './store.ts';
   import { irpStaffIsAuthenticated } from '../../../lib/auth/irpStaff.ts';
 
   export let consultationId: string;
@@ -186,8 +187,8 @@
     if (!quote || !token) return;
     // ── Client-only, name + binding consent required (applies to BOTH the
     //    modern BlockRenderer accept block and the legacy accept section). ──
-    if (isStaff) {
-      acceptError = 'Quotes can only be accepted by the client named on this project — not IRP staff.';
+    if ($acceptNotice) {
+      acceptError = $acceptNotice;
       return;
     }
     if (!acceptedBy.trim()) {
@@ -217,6 +218,7 @@
         acceptedBy,
         lineItemIds.length > 0 ? lineItemIds : undefined,
         hasGroups && selectedGroupIds.length > 0 ? selectedGroupIds : undefined,
+        $authToken,
       );
 
       accepted = true;
@@ -274,7 +276,6 @@
       {accepted}
       {accepting}
       {acceptError}
-      {isStaff}
       legalUrl={LEGAL_URL}
       clientSummary={$project ?? {}}
       on:accept={async (e) => {
@@ -366,10 +367,10 @@
 
     {#if !accepted && quote.status !== 'client_accepted'}
       <div class="qv-accept-section">
-        {#if isStaff}
+        {#if $acceptNotice}
           <div class="qv-staff-notice">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-            <span>You're viewing this as IRP staff. Only the client named on this project can accept the quote.</span>
+            <span>{$acceptNotice}</span>
           </div>
         {:else}
           <p class="qv-accept-intro">

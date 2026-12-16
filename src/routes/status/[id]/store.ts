@@ -29,6 +29,8 @@ if (typeof window !== 'undefined') {
 }
 
 export const project = writable<any>(null);
+/** Who is viewing, as the server decided: "client", "contact" (someone the client shared the project with) or "staff". */
+export const viewerRole = writable<'client' | 'contact' | 'staff' | null>(null);
 export const loading = writable(false);
 export const error = writable('');
 export const stages = writable<string[]>([]);
@@ -263,6 +265,7 @@ export async function fetchProject(projectId: string) {
   try {
     const data = await apiFetch(`/api/client-status/project/${projectId}`);
     project.set(data.project);
+    viewerRole.set(data.viewerRole ?? null);
     stages.set(data.stages || []);
     stageLabels.set(data.stageLabels || {});
     // Operator-configured "Your details" fields + per-field Project Details flags.

@@ -2092,7 +2092,6 @@
           <div class="cp-dashboard__full-width-section">
             <QuoteAcceptance
               {projectId}
-              isStaff={$irpStaffIsAuthenticated}
               onViewQuote={() => {
                 activePortalTab = "__quotes";
                 setTimeout(() => scrollToSection("cp-quotes"), 200);

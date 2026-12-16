@@ -3238,8 +3238,8 @@ export async function fetchClientQuoteDescription(
 
 
 /**
- * Accept a quote as the client (called from the public status page).
- * No auth required — validated by clientToken on the server.
+ * Accept a quote as the client (called from the status page). The server checks
+ * the quote's link token and that the signed-in person is the client.
  *
  * Phase 3: pass `selectedLineItemIds` so the server records which optional
  * services the client specifically agreed to and calculates `finalBilledTotal`.
@@ -3251,9 +3251,12 @@ export async function acceptQuoteAsClient(
   selectedLineItemIds?: string[],
   /** Phase 5 — which line-item groups (packages/add-ons) the client chose. */
   selectedGroupIds?: string[],
+  /** The client's portal sign-in: the server accepts only from the client themselves. */
+  portalSession?: string | null,
 ): Promise<{ success: boolean; status: string }> {
   return apiFetch(`/api/status/${consultationId}/quote/accept`, {
     method: 'POST',
+    headers: portalSession ? { 'x-client-token': portalSession } : {},
     body: JSON.stringify({
       token,
       acceptedBy: acceptedBy?.trim() || '',

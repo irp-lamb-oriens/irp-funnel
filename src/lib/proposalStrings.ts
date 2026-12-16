@@ -71,6 +71,7 @@ const en = {
   consentRequired: 'Please tick the box to confirm you agree to the binding Quote Acceptance Terms.',
   packageRequired: 'Please choose a package to continue.',
   acceptFailed: 'Error accepting quote.',
+  contactCannotAccept: (client: string) => `You can review this proposal. Only ${client} can accept it, from their own sign-in.`,
 };
 
 export type ProposalStrings = typeof en;
@@ -135,6 +136,7 @@ const es = {
   consentRequired: 'Marque la casilla para confirmar que acepta los Términos de Aceptación de la Cotización, que son vinculantes.',
   packageRequired: 'Elija un paquete para continuar.',
   acceptFailed: 'No se pudo aceptar la cotización.',
+  contactCannotAccept: (client: string) => `Puede revisar esta propuesta. Solo ${client} puede aceptarla, desde su propio acceso.`,
 } satisfies ProposalStrings;
 
 export const PROPOSAL_STRINGS: Record<Language, ProposalStrings> = { en, es };

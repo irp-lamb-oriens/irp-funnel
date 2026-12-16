@@ -1300,7 +1300,9 @@ export declare function fetchClientQuoteDescription(consultationId: string, toke
  */
 export declare function acceptQuoteAsClient(consultationId: string, token: string, acceptedBy?: string, selectedLineItemIds?: string[], 
 /** Phase 5 — which line-item groups (packages/add-ons) the client chose. */
-selectedGroupIds?: string[]): Promise<{
+selectedGroupIds?: string[], 
+/** The client's portal sign-in: the server accepts only from the client themselves. */
+portalSession?: string | null): Promise<{
     success: boolean;
     status: string;
 }>;

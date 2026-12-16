@@ -28,7 +28,7 @@
   import { aggregateByCurrency, formatMoney } from '$lib/money.ts';
   import { buildMergeContext, renderMergeFields } from '$lib/mergeFields.ts';
   import QuoteOptionsPicker from './QuoteOptionsPicker.svelte';
-  import { proposalStrings } from './portalLanguage.ts';
+  import { acceptNotice, proposalStrings } from './portalLanguage.ts';
 
   export let blocks: QuoteBlock[];
   export let quote: Quote;
@@ -58,8 +58,6 @@
 
   // Binding-consent checkbox for the accept block (client electronic signature).
   let consentChecked = false;
-  /** True when an IRP staff member is viewing — they cannot accept for the client. */
-  export let isStaff = false;
   /** Link to the binding Quote Acceptance Terms page. */
   export let legalUrl = '/legal/quote-acceptance';
 
@@ -303,10 +301,10 @@
       <!-- ── Accept CTA block ───────────────────────────────────────────── -->
       <div class="br-block br-accept">
         {#if !accepted && quote.status !== 'client_accepted'}
-          {#if isStaff}
+          {#if $acceptNotice}
             <div class="br-staff-notice">
               <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-              <span>You're viewing this as IRP staff. Only the client named on this project can accept the quote.</span>
+              <span>{$acceptNotice}</span>
             </div>
           {:else}
             <p class="br-accept-intro">

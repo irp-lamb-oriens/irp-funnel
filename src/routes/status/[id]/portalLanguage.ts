@@ -13,7 +13,8 @@ import {
   type StoredTranslation,
 } from '../../../lib/proposalTranslation.ts';
 import { PROPOSAL_STRINGS } from '../../../lib/proposalStrings.ts';
-import { effectiveTemplateBlocks, project, proposalOverrides, selectedTemplateId, templateTranslation } from './store.ts';
+import { effectiveTemplateBlocks, project, proposalOverrides, selectedTemplateId, templateTranslation, viewerRole } from './store.ts';
+import { irpStaffIsAuthenticated } from '../../../lib/auth/irpStaff.ts';
 
 const STORAGE_KEY = 'irp_portal_language';
 
@@ -85,3 +86,24 @@ export const languageChoiceOffered = derived(
   ([$recordLanguage, $translations, $quoteHasSpanish]) =>
     $recordLanguage === 'es' || $quoteHasSpanish || $translations.some(hasEntries),
 );
+
+export const STAFF_CANNOT_ACCEPT = "You're viewing this as IRP staff. Only the client named on this project can accept the quote.";
+
+/**
+ * Why the person viewing may not accept a proposal, or null when they may.
+ * Every accept form on the portal reads this one store; the server refuses the
+ * same people (API/clientStatus/clientAccess.guard.test.ts).
+ */
+export const acceptNotice = derived(
+  [irpStaffIsAuthenticated, viewerRole, project, proposalStrings],
+  ([$isStaff, $role, $project, $strings]): string | null => {
+    if ($isStaff || $role === 'staff') return STAFF_CANNOT_ACCEPT;
+    if ($role === 'contact') return $strings.contactCannotAccept(clientNameOf($project));
+    return null;
+  },
+);
+
+function clientNameOf(project: any): string {
+  const name = [project?.name, project?.surname].filter((part) => typeof part === 'string' && part.trim()).join(' ').trim();
+  return name || 'the client';
+}
