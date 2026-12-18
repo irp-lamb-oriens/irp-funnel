@@ -6,8 +6,7 @@
     fetchQuote,
     createQuote,
     updateQuote,
-    getApiUrl,
-    authToken,
+    apiFetch,
     authEmail,
     submitQuoteForApproval,
     approveQuote,
@@ -984,15 +983,9 @@
   async function searchProviders(q: string) {
     providerSearchLoading = true;
     try {
-      const token = get(authToken);
       // Fetch all providers; filter client-side so a missing ?search= param
       // doesn't silently return 0 results on the server.
-      const url = `${getApiUrl()}/api/dashboard/providers`;
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['x-dashboard-token'] = token;
-      const res = await fetch(url, { headers });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await apiFetch('/api/dashboard/providers');
       const qLower = q.toLowerCase();
       providerSearchResults = (data.providers ?? data ?? [])
         .filter((p: any) => p.name?.toLowerCase().includes(qLower))

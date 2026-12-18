@@ -682,12 +682,18 @@
   // typed or pasted: the client may not be among the cards loaded on the board.
   function handleSearchInput() {
     searchLookupIds.set([]);
-    if (clientRefIn($searchQuery)) lookupClients($searchQuery).catch(() => { /* the typed filter still applies */ });
+    if (clientRefIn($searchQuery)) lookUpTypedClient();
+  }
+
+  // The typed filter still shows the cards already loaded; the toast says the
+  // wider search did not run, so an empty board is not mistaken for "no client".
+  function lookUpTypedClient() {
+    lookupClients($searchQuery).catch((err) => toasts.error(`Client search failed: ${err?.message ?? err}`));
   }
 
   function handleSearchKeydown(e: KeyboardEvent) {
     if (e.key !== 'Enter') return;
-    lookupClients($searchQuery).catch(() => { /* the typed filter still applies */ });
+    lookUpTypedClient();
   }
 
   // How many board/list filters are switched on — shown next to the filters so a

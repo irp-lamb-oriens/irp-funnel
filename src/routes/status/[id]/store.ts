@@ -1,4 +1,5 @@
 import { writable, get } from 'svelte/store';
+import { fetchWithRecovery } from '../../../lib/request.ts';
 import { irpStaffToken } from '../../../lib/auth/irpStaff.ts';
 import type { PortalStep } from '../../../lib/portalSteps.ts';
 
@@ -108,7 +109,7 @@ async function apiFetch(endpoint: string, options: RequestInit = {}) {
   if (staffToken) headers.set('x-dashboard-token', staffToken);
   headers.set('Content-Type', 'application/json');
 
-  const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+  const res = await fetchWithRecovery(`${API_BASE}${endpoint}`, { ...options, headers });
 
   if (res.status === 401) {
     // Don't auto-logout staff just because a stale per-page client_token
@@ -249,7 +250,7 @@ export async function fetchCharges(projectId: string): Promise<StatusCharges> {
  */
 export async function resolveProjectRef(ref: string): Promise<{ id: string; publicId: string } | null> {
   try {
-    const res = await fetch(`${API_BASE}/api/client-status/resolve/${encodeURIComponent(ref)}`);
+    const res = await fetchWithRecovery(`${API_BASE}/api/client-status/resolve/${encodeURIComponent(ref)}`);
     if (!res.ok) return null;
     const data = await res.json();
     if (typeof data?.id !== 'string' || !data.id) return null;

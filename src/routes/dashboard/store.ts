@@ -1310,50 +1310,8 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
   }
 }
 
-// ─── Network recovery ────────────────────────────────────────────────────────
-// "Failed to fetch" means no answer reached the browser: the server restarting,
-// a dropped connection, a gateway with no CORS headers. A read (GET) is safe to
-// repeat, so it is retried twice before the error reaches the screen. Writes
-// are never repeated: the first one may have landed. Every request gives up
-// after REQUEST_TIMEOUT_MS so a hung request ends in an error with a Retry,
-// never in a spinner that turns forever.
-const REQUEST_TIMEOUT_MS = 120_000;
-const READ_RETRY_DELAYS_MS = [800, 2500];
-
-export class RequestTimeoutError extends Error {
-  constructor() {
-    super('The server took too long to answer. Try again in a moment.');
-    this.name = 'RequestTimeoutError';
-  }
-}
-
-async function fetchOnce(url: string, init: RequestInit): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const outer = init.signal;
-  outer?.addEventListener('abort', () => controller.abort(), { once: true });
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } catch (err) {
-    if (controller.signal.aborted && !outer?.aborted) throw new RequestTimeoutError();
-    throw err;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-export async function fetchWithRecovery(url: string, init: RequestInit = {}): Promise<Response> {
-  const isRead = (init.method ?? 'GET').toUpperCase() === 'GET';
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await fetchOnce(url, init);
-    } catch (err) {
-      const networkFailure = err instanceof TypeError;
-      if (!isRead || !networkFailure || attempt >= READ_RETRY_DELAYS_MS.length || init.signal?.aborted) throw err;
-      await new Promise((r) => setTimeout(r, READ_RETRY_DELAYS_MS[attempt]));
-    }
-  }
-}
+export { fetchWithRecovery, RequestTimeoutError, ServerUnreachableError } from '../../lib/request.ts';
+import { fetchWithRecovery } from '../../lib/request.ts';
 
 async function apiFetchInner(path: string, options: RequestInit = {}): Promise<any> {
   const token = get(authToken);
@@ -5955,7 +5913,7 @@ export async function downloadContractPdf(clientId: string, quoteId: string): Pr
   const url =
     `${getApiUrl()}/api/dashboard/clients/${encodeURIComponent(clientId)}` +
     `/quotes/${encodeURIComponent(quoteId)}/contract-pdf`;
-  const res = await fetch(url, { headers });
+  const res = await fetchWithRecovery(url, { headers });
   if (!res.ok) {
     const data = await res.json().catch(() => null);
     throw new Error(data?.error ?? `Failed to download the contract (${res.status})`);
@@ -5975,7 +5933,7 @@ export async function downloadInvoicePdf(id: string): Promise<void> {
   const token = get(authToken);
   const headers: Record<string, string> = {};
   if (token) headers['x-dashboard-token'] = token;
-  const res = await fetch(`${getApiUrl()}/api/dashboard/finance/invoices/${encodeURIComponent(id)}/pdf`, {
+  const res = await fetchWithRecovery(`${getApiUrl()}/api/dashboard/finance/invoices/${encodeURIComponent(id)}/pdf`, {
     headers,
   });
   if (!res.ok) throw new Error(`Failed to download the PDF (${res.status})`);

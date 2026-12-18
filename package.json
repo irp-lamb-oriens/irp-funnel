@@ -3,10 +3,11 @@
   "version": "0.0.1",
   "scripts": {
     "dev": "vite dev",
-    "build": "npm run check:static && npm run check:catch && npm run check:route-id && vite build && npm run prepack",
+    "build": "npm run check:static && npm run check:catch && npm run check:route-id && npm run check:fetch && vite build && npm run prepack",
     "check:static": "node scripts/check-static-budget.mjs",
     "check:catch": "node scripts/check-silent-catch.mjs",
     "check:route-id": "node scripts/check-route-param-id.mjs",
+    "check:fetch": "node scripts/check-raw-fetch.mjs",
     "preview": "vite preview",
     "prepare": "svelte-kit sync || echo ''",
     "prepack": "svelte-kit sync && svelte-package && publint",

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { error, fetchMetrics, fetchWithRecovery, loading, metricsError, RequestTimeoutError } from './store.ts';
+import { error, fetchMetrics, fetchWithRecovery, loading, metricsError, RequestTimeoutError, ServerUnreachableError } from './store.ts';
 
 const ok = () => new Response('{}', { status: 200 });
 
@@ -26,14 +26,16 @@ describe('fetchWithRecovery', () => {
     vi.stubGlobal('fetch', fetch);
     const res = fetchWithRecovery('https://api.test/x').catch((e) => e);
     await vi.runAllTimersAsync();
-    expect(await res).toBeInstanceOf(TypeError);
+    const err = await res;
+    expect(err).toBeInstanceOf(ServerUnreachableError);
+    expect(err.message).not.toMatch(/failed to fetch/i);
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 
   it('never repeats a write', async () => {
     const fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
     vi.stubGlobal('fetch', fetch);
-    await expect(fetchWithRecovery('https://api.test/x', { method: 'POST' })).rejects.toBeInstanceOf(TypeError);
+    await expect(fetchWithRecovery('https://api.test/x', { method: 'POST' })).rejects.toThrow(/may not have been saved/);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 

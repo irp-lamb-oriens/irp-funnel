@@ -1,0 +1,15 @@
+{
+	"src/lib/auth/irpStaff.ts": 1,
+	"src/lib/evo/client.ts": 3,
+	"src/lib/serviceConfig.ts": 1,
+	"src/lib/voice/extractClientFields.ts": 1,
+	"src/lib/voice/liveDictation.ts": 1,
+	"src/routes/dashboard/components/AddClientModal.svelte": 3,
+	"src/routes/dashboard/components/BugReportModal.svelte": 1,
+	"src/routes/dashboard/components/CrmLilyTab.svelte": 1,
+	"src/routes/dashboard/components/PostsView.svelte": 1,
+	"src/routes/dashboard/components/ProvidersRfqPanel.svelte": 1,
+	"src/routes/dashboard/components/ProvidersView.svelte": 1,
+	"src/routes/dashboard/components/VendorMatchCard.svelte": 1,
+	"src/routes/dashboard/components/VendorsView.svelte": 1
+}
