@@ -42,6 +42,7 @@
     templateTranslation,
     // ── Quotes (loaded early so hasQuotes drives tab/section visibility) ──
     quotes,
+    sharedQuotes,
 
     quotesLoading,
     loadQuotes,
@@ -650,7 +651,19 @@
   // Gates the template proposal section, quotes section, and the related tabs.
   // Quotes are loaded early in onMount so this is resolved quickly.
   $: hasQuotes = $quotes.length > 0;
-  $: hasQuoteToken = !!$page.url.searchParams.get("quoteToken");
+  $: quoteToken = $page.url.searchParams.get("quoteToken");
+  $: hasQuoteToken = !!quoteToken;
+
+  // Quotes sent from the dashboard open only through their emailed link. A
+  // client who signs in without it lands on the newest one, and can switch
+  // between them. Clients with quotes of the older kind keep that flow.
+  $: if (!hasQuoteToken && !hasQuotes && $sharedQuotes.length > 0) openSharedQuote($sharedQuotes[0].token);
+
+  function openSharedQuote(token: string) {
+    const url = new URL($page.url);
+    url.searchParams.set("quoteToken", token);
+    goto(url.pathname + url.search + url.hash, { replaceState: true, noScroll: true, keepFocus: true });
+  }
   // hasAssignedProposal — true when a proposal template has been assigned to
   // this client (mapped from the destination, or a staff override) AND its
   // blocks have loaded. This lets the proposal document render right after the
@@ -2072,7 +2085,22 @@
               {#if !(hasQuotes || hasAssignedProposal)}
                 <LanguageToggle {projectId} />
               {/if}
-              <QuoteView consultationId={projectId} />
+              {#if $sharedQuotes.length > 1}
+                <nav class="cp-shared-quotes" aria-label="Your proposals">
+                  {#each $sharedQuotes as shared (shared.token)}
+                    <button
+                      type="button"
+                      class="cp-shared-quotes__item"
+                      class:cp-shared-quotes__item--active={shared.token === quoteToken}
+                      aria-current={shared.token === quoteToken ? "page" : undefined}
+                      on:click={() => openSharedQuote(shared.token)}
+                    >{shared.title || "Proposal"}</button>
+                  {/each}
+                </nav>
+              {/if}
+              {#key quoteToken}
+                <QuoteView consultationId={projectId} />
+              {/key}
             </div>
           {/if}
         </div>
@@ -2225,6 +2253,27 @@
     color: rgba(248, 250, 252, 0.45);
     margin: 0;
     line-height: 1.5;
+  }
+  .cp-shared-quotes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .cp-shared-quotes__item {
+    padding: 0.45rem 0.9rem;
+    border: 1px solid rgba(2, 181, 187, 0.35);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .cp-shared-quotes__item--active {
+    background: var(--color-highlight-2, #02b5bb);
+    border-color: var(--color-highlight-2, #02b5bb);
+    color: #fff;
   }
   :global(.cp-quote-email-trigger__error) {
     margin: 0.5rem 0 0;

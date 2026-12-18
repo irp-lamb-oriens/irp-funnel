@@ -593,6 +593,9 @@ export interface ClientQuote {
 }
 
 export const quotes         = writable<ClientQuote[]>([]);
+/** Quotes sent from the dashboard, newest first; each opens through its `?quoteToken=` link. */
+export interface SharedQuoteLink { quoteId: string; title: string; status: string; token: string; sentAt: string }
+export const sharedQuotes   = writable<SharedQuoteLink[]>([]);
 export const quotesLoading  = writable(false);
 export const quotesError    = writable('');
 export const acceptingQuote = writable(false);
@@ -617,6 +620,7 @@ export async function loadQuotes(projectId: string): Promise<void> {
       }
       const data = await apiFetch(`/api/client-status/project/${projectId}/quotes`);
       quotes.set(data.quotes ?? []);
+      sharedQuotes.set(Array.isArray(data.sharedQuotes) ? data.sharedQuotes : []);
       quotesLoading.set(false);
       return;
     } catch (err: any) {
